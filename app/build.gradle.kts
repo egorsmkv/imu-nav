@@ -40,8 +40,8 @@ android {
         applicationId = "org.imunav.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 13
-        versionName = "0.13.0"
+        versionCode = 14
+        versionName = "0.14.0"
         buildConfigField("String", "SOURCE_REVISION", buildConfigString(sourceRevision.get()))
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "MONOBANK_DONATION_URL", buildConfigString(configuredLink("monobankDonationUrl")))

@@ -1,0 +1,1 @@
+Offline routing packs must be downloaded or rebuilt again: older packs are no longer accepted. New packs include traffic signals and traffic calming. Improved GPS spoofing detection and position estimates at turns. Voice prompts adapt to speed and combine closely spaced turns. Arrival time now uses road segment speeds, and the map zooms in before maneuvers.
