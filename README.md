@@ -17,6 +17,25 @@ builds an importable archive for offline routes and address search. The separate
 produces the streets shown on screen.
 The app also links to map and routing ZIP archives from **Settings → Community links**.
 
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/home.webp" width="240" alt="Map screen with the destination panel, positioned from cell towers"><br>Choose a destination</td>
+    <td align="center"><img src="docs/images/route-preview.webp" width="240" alt="Route preview across central Kyiv with distance and time"><br>Review the route</td>
+    <td align="center"><img src="docs/images/navigation-without-gps.webp" width="240" alt="Turn-by-turn navigation with an estimated position and no GPS"><br>Navigate without GPS</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/navigation-dark.webp" width="240" alt="Turn-by-turn navigation in the dark theme"><br>Dark theme</td>
+    <td align="center"><img src="docs/images/gps-rejected.webp" width="240" alt="Positioning panel showing a rejected GPS fix because the location jumped too far"><br>See why GPS was rejected</td>
+    <td align="center"><img src="docs/images/settings.webp" width="240" alt="Settings screen with grouped sections"><br>Settings</td>
+  </tr>
+</table>
+
+Captured in the Android emulator with simulated GPS and motion input; the blue circle is the
+position uncertainty. Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors,
+tiles by [OpenFreeMap](https://openfreemap.org).
+
 ## Documentation
 
 Start with [getting started](docs/getting_started.md). Look up unfamiliar terms in the
