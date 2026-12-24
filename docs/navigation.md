@@ -26,7 +26,7 @@ device and apply immediately, including after changing the map theme or offline 
 | Position arrow | Draw your position as a flat blue arrow lying on the (tilted) map and turned to the heading: the route direction while navigating, the phone's compass (gyroscope-fused rotation sensor) otherwise. Without a known heading a dot is shown. Off: a dot with a direction beam. | On |
 | Perspective while driving | Tilt the map while navigating by car, with the travel direction at the top while following. Walking and stopping navigation restore a flat map. | On |
 | Map tilt | Shown while the perspective is on: 30–60° in 5° steps. More tilt shows more road ahead; less keeps street names easier to read. | 45° |
-| Automatic navigation zoom | Zoom out continuously as the engine's estimated speed increases: zoom 17 at 0–10 km/h, 15.75 at 70 km/h, and 14.5 at 130 km/h or above. | On |
+| Automatic navigation zoom | Zoom out continuously as the engine's estimated speed increases (zoom 17 at 0–10 km/h, 15.75 at 70 km/h, and 14.5 at 130 km/h or above) and zoom back in toward 17 when approaching a maneuver within 250 m. | On |
 | Hide tower button during navigation | Hide only the tower toggle while a route is active; show it again when browsing. Tower positioning and the selected tower overlay are unchanged. | Off |
 | Hide zoom buttons during navigation | Hide +/− while a route is active; show them again when browsing. Pinch zoom remains available. | Off |
 | Hide the “Location is off” warning | For navigating with Android Location switched off on purpose. Positioning is unchanged. | Off |
@@ -37,8 +37,11 @@ still following your position. Panning pauses position following; Recenter resum
 the automatic scale. Walking keeps zoom 17.5; disabling automatic zoom uses zoom 16 for driving,
 unless you choose a manual scale. These options currently configure the phone map, not Android Auto.
 
-While navigating, the destination label shows the distance still to drive, and the bottom panel shows time left,
-"12 km of 45 km" with a thin progress bar, the arrival time, speed, Reroute and Stop. The next-turn banner and that panel
+While navigating, the destination label shows the distance still to drive, and the bottom panel shows time left
+(computed from the remaining road segments' speeds and learned driver profile, or remaining step durations),
+"12 km of 45 km" with a thin progress bar, the arrival time, speed, Reroute and Stop. Spoken turn prompts adapt
+their trigger distance to driving speed and chain closely spaced maneuvers (for example, "Turn right, then turn left").
+The next-turn banner and that panel
 each take a single row so most of the screen stays map, even with large fonts. When the map area is
 too short for one column of map buttons, they wrap into a second column instead of scrolling.
 

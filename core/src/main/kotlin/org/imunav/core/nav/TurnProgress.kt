@@ -15,7 +15,7 @@ internal class TurnProgress(
     private val phrases: () -> Phrases,
     private val log: (String) -> Unit,
     private val offerDeviation: (Long, String, String) -> Unit,
-    private val onSnap: () -> Unit,
+    private val onSnap: (String) -> Unit,
 ) {
     private val consumedSteps = HashSet<Int>()
     var holdS = Double.MAX_VALUE
@@ -143,29 +143,46 @@ internal class TurnProgress(
         snapPastTurn(car, step, turnS + 20.0, nowMs, "hold")
     }
 
-    /** Any clear gyro turn is matched against route turns near the marker (turn-signature map matching). */
+    private data class TurnCandidate(val step: Int, val turnS: Double, val angleErrorDeg: Double, val distanceM: Double)
+
+    /**
+     * Any clear gyro turn is matched against route turns near the marker (turn-signature map matching).
+     * When two turns in the search window have nearly identical angles and neither is clearly closer
+     * to the estimated position (for example, consecutive 90° grid corners), abstain rather than snap
+     * to the wrong street.
+     */
     fun matchGyroTurn(car: RouteCursor, nowMs: Long) {
         val config = settings()
         val yaw = motion.integratedYaw(nowMs, config.turnWindowMs)
         if (abs(yaw) < config.turnMinDeg) return
         val route = car.route
-        // The route turn (near the marker) whose angle is closest to what the gyro measured.
-        var best = -1
-        var bestError = config.turnTolDeg
-        for (i in route.steps.indices) {
-            if (i in consumedSteps || route.steps[i].isDepartOrArrive) continue
-            val turnS = route.stepS(i)
-            if (turnS < car.s - config.turnBehindM || turnS > car.s + config.turnAheadM) continue
-            val turn = route.turnAngleAt(turnS)
-            if (abs(turn) < 0.8 * config.turnMinDeg) continue
-            val error = abs(turn - yaw)
-            if (error < bestError) {
-                bestError = error
-                best = i
+        val candidates = buildList {
+            for (i in route.steps.indices) {
+                if (i in consumedSteps || route.steps[i].isDepartOrArrive) continue
+                val turnS = route.stepS(i)
+                if (turnS < car.s - config.turnBehindM || turnS > car.s + config.turnAheadM) continue
+                val turn = route.turnAngleAt(turnS)
+                if (abs(turn) < 0.8 * config.turnMinDeg) continue
+                val error = abs(turn - yaw)
+                if (error < config.turnTolDeg) add(TurnCandidate(i, turnS, error, abs(turnS - car.s)))
             }
         }
-        if (best < 0) return
-        snapPastTurn(car, best, route.stepS(best) + 20.0, nowMs, "gyro", yaw)
+        if (candidates.isEmpty()) return
+        val ranked = candidates.sortedWith(compareBy<TurnCandidate> { it.angleErrorDeg }.thenBy { it.distanceM })
+        val best = ranked.first()
+        val rival = ranked.getOrNull(1)
+        if (rival != null && isAmbiguous(best, rival)) {
+            log("turn_match_ambiguous gyro=${yaw.toInt()} best_step=${best.step} rival_step=${rival.step}")
+            return
+        }
+        snapPastTurn(car, best.step, best.turnS + 20.0, nowMs, "gyro", yaw)
+    }
+
+    private fun isAmbiguous(best: TurnCandidate, rival: TurnCandidate): Boolean {
+        val similarAngle = rival.angleErrorDeg - best.angleErrorDeg < AMBIGUOUS_ANGLE_MARGIN_DEG
+        if (!similarAngle) return false
+        val clearlyCloser = best.distanceM <= AMBIGUOUS_CLOSE_M && rival.distanceM >= best.distanceM * AMBIGUOUS_DISTANCE_RATIO
+        return !clearlyCloser
     }
 
     /** A turn is confirmed: jump the marker to just after it and reset the turn detectors. */
@@ -173,7 +190,7 @@ internal class TurnProgress(
         consumedSteps += step
         log("turn_snap step=$step gyro=${yaw.toInt()} from_s=${car.s.toInt()} to_s=${toS.toInt()} src=$src")
         car.moveTo(toS)
-        onSnap()
+        onSnap(src)
         clearHold()
         motion.resetHoldAccumulator()
         holdAccStep = -1
@@ -183,5 +200,11 @@ internal class TurnProgress(
     private fun clearHold() {
         holdStep = -1
         holdS = Double.MAX_VALUE
+    }
+
+    private companion object {
+        const val AMBIGUOUS_ANGLE_MARGIN_DEG = 12.0
+        const val AMBIGUOUS_CLOSE_M = 60.0
+        const val AMBIGUOUS_DISTANCE_RATIO = 2.5
     }
 }

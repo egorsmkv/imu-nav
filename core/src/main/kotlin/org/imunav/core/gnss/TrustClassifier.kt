@@ -10,7 +10,7 @@ import kotlin.math.min
 interface TrustEvaluator {
     fun reset()
 
-    fun evaluate(fix: RawFix, lastGood: RawFix?, lastNet: RawFix?, gnss: GnssSnapshot, jammed: Boolean, compassDeg: Float?, wallNowMs: Long): Verdict
+    fun evaluate(fix: RawFix, lastGood: RawFix?, lastNet: RawFix?, gnss: GnssSnapshot, jammed: Boolean, compassDeg: Float?, wallNowMs: Long, imuStopped: Boolean = false): Verdict
 }
 
 /** Stateful AGC jamming detector; Android uses Rust while JVM replay uses [JamDetector]. */
@@ -26,8 +26,9 @@ interface JammingDetector {
  * (any one ⇒ [TrustLevel.BAD]) or the *soft* list (⇒ [TrustLevel.SUSPECT]).
  *
  * The checks target what a spoofer or jammer cannot fake consistently: physics (jumps, speed
- * vs. displacement, frozen coordinates), the receiver (satellite count, flat C/N0 across
- * satellites, AGC level) and independent sources (network position, compass heading).
+ * vs. displacement, vertical jumps, frozen coordinates), the receiver (satellite count, flat or
+ * overpowering C/N0 across satellites, AGC level) and independent sources (network position,
+ * compass heading, IMU standstill).
  */
 class TrustClassifier(private val config: TrustConfig = TrustConfig(), private val area: ServiceArea = ServiceArea.EVERYWHERE) : TrustEvaluator {
     private var previousRaw: RawFix? = null
@@ -46,8 +47,18 @@ class TrustClassifier(private val config: TrustConfig = TrustConfig(), private v
      * @param jammed current AGC jam state (with hysteresis) from [JamDetector]
      * @param compassDeg current device heading, if known
      * @param wallNowMs current wall-clock time, for clock-skew detection
+     * @param imuStopped whether fresh IMU motion detection says the device is stationary
      */
-    override fun evaluate(fix: RawFix, lastGood: RawFix?, lastNet: RawFix?, gnss: GnssSnapshot, jammed: Boolean, compassDeg: Float?, wallNowMs: Long): Verdict {
+    override fun evaluate(
+        fix: RawFix,
+        lastGood: RawFix?,
+        lastNet: RawFix?,
+        gnss: GnssSnapshot,
+        jammed: Boolean,
+        compassDeg: Float?,
+        wallNowMs: Long,
+        imuStopped: Boolean,
+    ): Verdict {
         val r = Reasons()
         val prevRaw = previousRaw
         // Reject before changing sequence, frozen-position or jamming state.
@@ -64,6 +75,7 @@ class TrustClassifier(private val config: TrustConfig = TrustConfig(), private v
         checkJamming(fix, lastNet, gnss, jammed, r)
         checkReceiver(fix, gnss, r)
         checkHeading(fix, compassDeg, r)
+        checkImuStandstill(fix, lastGood, imuStopped, r)
 
         return when {
             r.hard.isNotEmpty() -> {
@@ -116,7 +128,7 @@ class TrustClassifier(private val config: TrustConfig = TrustConfig(), private v
         return supplied.any { !it.isFinite() } || listOfNotNull(fix.speedMps, fix.accuracyM, fix.verticalAccuracyM).any { it < 0f }
     }
 
-    /** Physics against the last trusted fix: accuracy jump, reachable distance, speed vs. displacement. */
+    /** Physics against the last trusted fix: accuracy jump, reachable distance, vertical jump, speed vs. displacement. */
     private fun checkAgainstLastGood(fix: RawFix, lastGood: RawFix?, r: Reasons) {
         val c = config
         val speed = fix.speedMps
@@ -128,6 +140,13 @@ class TrustClassifier(private val config: TrustConfig = TrustConfig(), private v
         val dist = Geo.distance(lastGood.lat, lastGood.lon, fix.lat, fix.lon)
         val reachable = c.maxPlausibleSpeedMps * dt + (acc ?: 0f) + (prevGoodAcc ?: 0f) + 20.0
         if (dist > reachable) r.hard += "jump=${dist.toInt()}m/${dt.toInt()}s"
+        if (fix.altitudeM != null && lastGood.altitudeM != null && dt in 0.0..ALT_JUMP_MAX_DT_S) {
+            val vAcc1 = (fix.verticalAccuracyM ?: DEFAULT_VERTICAL_ACC_M).toDouble()
+            val vAcc2 = (lastGood.verticalAccuracyM ?: DEFAULT_VERTICAL_ACC_M).toDouble()
+            val altDelta = abs(fix.altitudeM - lastGood.altitudeM)
+            val maxAltDelta = c.maxVerticalSpeedMps * dt + vAcc1 + vAcc2 + ALT_JUMP_MARGIN_M
+            if (altDelta > maxAltDelta) r.soft += "alt_jump=${altDelta.toInt()}m/${dt.toInt()}s"
+        }
         if (speed != null && dt in 0.5..2.5) {
             val implied = dist / dt
             val mismatch = abs(speed - implied)
@@ -219,13 +238,16 @@ class TrustClassifier(private val config: TrustConfig = TrustConfig(), private v
 
     private fun chainedJamStrong(fix: RawFix) = jamStrongAtMs >= 0 && fix.elapsedMs - jamStrongAtMs in 1..config.jamStrongChainMs
 
-    /** Receiver health: satellites used, signal strength and the spoofer's tell-tale flat C/N0. */
+    /** Receiver health: satellites used, signal strength, overpowering C/N0, and flat C/N0. */
     private fun checkReceiver(fix: RawFix, gnss: GnssSnapshot, r: Reasons) {
         val c = config
         if (!gnssFresh(fix, gnss)) return
         if (gnss.satellitesUsed == 0 && gnss.satellitesVisible > 0) r.hard += "no_sats"
         if (gnss.satellitesUsed in 1 until c.minSatsUsed) r.soft += "sats=${gnss.satellitesUsed}"
-        gnss.meanCn0Used?.let { if (it < c.minMeanCn0) r.soft += "cn0=${it.toInt()}" }
+        gnss.meanCn0Used?.let {
+            if (it < c.minMeanCn0) r.soft += "cn0=${it.toInt()}"
+            if (gnss.satellitesUsed >= 4 && it > c.maxMeanCn0) r.soft += "cn0_high=${it.toInt()}"
+        }
         gnss.cn0SpreadUsed?.let { if (gnss.satellitesUsed >= 4 && it < c.minCn0Spread) r.soft += "cn0_flat" }
     }
 
@@ -239,8 +261,27 @@ class TrustClassifier(private val config: TrustConfig = TrustConfig(), private v
         if (diff > c.maxHeadingDiffDeg) r.soft += "heading_diff=${diff.toInt()}"
     }
 
+    /** GPS reporting sustained motion while fresh IMU confirms the device is stationary (soft check). */
+    private fun checkImuStandstill(fix: RawFix, lastGood: RawFix?, imuStopped: Boolean, r: Reasons) {
+        if (!imuStopped) return
+        val minSpeed = config.imuStandstillMinSpeedMps.toDouble()
+        val reportedMoving = fix.speedMps?.let { it >= minSpeed } == true
+        val impliedMoving = if (lastGood != null && fix.elapsedMs > lastGood.elapsedMs) {
+            val dt = (fix.elapsedMs - lastGood.elapsedMs) / 1000.0
+            val dist = Geo.distance(lastGood.lat, lastGood.lon, fix.lat, fix.lon)
+            val noise = (fix.accuracyM ?: 10f) + (lastGood.accuracyM ?: 10f)
+            dt in 1.0..10.0 && dist > noise + minSpeed * dt
+        } else {
+            false
+        }
+        if (reportedMoving || impliedMoving) r.soft += "imu_standstill"
+    }
+
     companion object {
         const val JAM_STRONG = "jam_strong"
+        private const val ALT_JUMP_MAX_DT_S = 60.0
+        private const val ALT_JUMP_MARGIN_M = 30.0
+        private const val DEFAULT_VERTICAL_ACC_M = 30f
     }
 }
 

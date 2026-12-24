@@ -44,6 +44,8 @@ internal object RoutingJson {
         var limits: List<Int?> = emptyList()
         var speeds: List<Double?> = emptyList()
         var elevation: List<Double>? = null
+        var signals: List<GeoPoint> = emptyList()
+        var calming: List<GeoPoint> = emptyList()
         fields { name ->
             when (name) {
                 "geometry" -> geometry = elements { point() }
@@ -52,6 +54,8 @@ internal object RoutingJson {
                 "maxspeedKmh" -> limits = nullable { elements { nullable { intValueChecked(0) } } }.orEmpty()
                 "segmentSpeedMps" -> speeds = nullable { elements { nullable { nonnegativeValue() } } }.orEmpty()
                 "elevationM" -> elevation = nullable { elements { finiteValue() } }?.takeIf { it.isNotEmpty() }
+                "signals" -> signals = nullable { elements { point() } }.orEmpty()
+                "trafficCalming" -> calming = nullable { elements { point() } }.orEmpty()
                 else -> skipChildren()
             }
         }
@@ -61,7 +65,17 @@ internal object RoutingJson {
         val segments = (points.size - 1).coerceAtLeast(0)
         require(limits.isEmpty() || limits.size == segments)
         require(speeds.isEmpty() || speeds.size == segments)
-        Route(points, maneuvers, requireNotNull(duration), limits, summary = "offline", segmentSpeedMps = speeds, elevationM = elevation?.toDoubleArray())
+        Route(
+            points,
+            maneuvers,
+            requireNotNull(duration),
+            limits,
+            signals = signals,
+            summary = "offline",
+            segmentSpeedMps = speeds,
+            elevationM = elevation?.toDoubleArray(),
+            trafficCalming = calming,
+        )
     }
 
     private fun JsonParser.point(): GeoPoint {

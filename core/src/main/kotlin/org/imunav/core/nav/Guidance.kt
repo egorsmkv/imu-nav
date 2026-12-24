@@ -146,6 +146,10 @@ interface NavListener {
 /** Localized voice / UI phrases. */
 interface Phrases {
     fun maneuver(step: Step, distanceM: Double?): String
+
+    /** Speak [step] followed closely by [thenStep] (e.g. "Turn right, then turn left"). */
+    fun maneuverThen(step: Step, distanceM: Double?, thenStep: Step): String = maneuver(step, distanceM)
+
     fun arrived(): String
     fun gpsLost(): String
     fun gpsRestored(): String
@@ -186,6 +190,8 @@ object UkrainianPhrases : Phrases {
 
     override fun maneuver(step: Step, distanceM: Double?): String =
         if (distanceM == null) action(step).replaceFirstChar { it.uppercase() } else "${distance(distanceM).replaceFirstChar { it.uppercase() }} ${action(step)}"
+
+    override fun maneuverThen(step: Step, distanceM: Double?, thenStep: Step): String = "${maneuver(step, distanceM)}, а потім ${action(thenStep)}"
 
     override fun arrived() = "Ви прибули до пункту призначення"
     override fun gpsLost() = "Сигнал GPS втрачено. Позиція розрахункова"
@@ -241,6 +247,8 @@ object RussianPhrases : Phrases {
     override fun maneuver(step: Step, distanceM: Double?): String =
         if (distanceM == null) action(step).replaceFirstChar { it.uppercase() } else "${distance(distanceM).replaceFirstChar { it.uppercase() }} ${action(step)}"
 
+    override fun maneuverThen(step: Step, distanceM: Double?, thenStep: Step): String = "${maneuver(step, distanceM)}, а затем ${action(thenStep)}"
+
     override fun arrived() = "Вы прибыли в пункт назначения"
     override fun gpsLost() = "Сигнал GPS потерян. Позиция рассчитывается"
     override fun gpsRestored() = "GPS восстановлен"
@@ -272,6 +280,8 @@ object EnglishPhrases : Phrases {
 
     override fun maneuver(step: Step, distanceM: Double?): String =
         if (distanceM == null) action(step).replaceFirstChar { it.uppercase() } else "${distance(distanceM)}, ${action(step)}"
+
+    override fun maneuverThen(step: Step, distanceM: Double?, thenStep: Step): String = "${maneuver(step, distanceM)}, then ${action(thenStep)}"
 
     override fun arrived() = "You have arrived at your destination"
     override fun gpsLost() = "GPS signal lost. Position is estimated"

@@ -164,6 +164,7 @@ class TripReplayer(private val tuning: Tuning = Tuning.DEFAULT, private val area
                 is TripEvent.Imu -> {
                     hub.onOrientation(e.sample.headingDeg, e.sample.yawRateDegS, e.elapsedMs)
                     engine.onImu(e.sample, hub.gyroBias.biasDegS)
+                    hub.onImuStopped(engine.motion.stopped, e.sample.elapsedMs)
                 }
 
                 is TripEvent.Gnss -> hub.onGnssStatus(e.visible, e.used, e.meanCn0Used, e.cn0SpreadUsed, e.meanCn0Visible, e.dualFrequencyUsed, e.elapsedMs)

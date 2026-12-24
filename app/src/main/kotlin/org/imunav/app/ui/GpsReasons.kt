@@ -27,6 +27,9 @@ internal fun gpsReasonLabel(resources: Resources, reason: String): String = reso
         "weak_signal", "cn0" -> R.string.gps_reason_weak_signal
         "flat_signal", "cn0_flat" -> R.string.gps_reason_flat_signal
         "heading_difference", "heading_diff" -> R.string.gps_reason_heading_difference
+        "altitude_jump", "alt_jump" -> R.string.gps_reason_altitude_jump
+        "imu_standstill" -> R.string.gps_reason_imu_standstill
+        "high_signal", "cn0_high" -> R.string.gps_reason_high_signal
         else -> R.string.gps_reason_unknown
     },
 )

@@ -47,8 +47,8 @@ Routing APIs distinguish `StateId`, `VertexId`, `NodeId`, `GeometryId`, `NameId`
 They prevent cross-domain arguments; owning-network bounds checks are still necessary. A
 `Direction` selects a CSR graph. Absent shortcut vertices use `Option<VertexId>`, translating the
 existing `u32::MAX` only in storage code. `Profile` represents the lowercase `car`, `car_balanced` and `foot` metadata vocabulary.
-The ID wrappers alone did not require rebuilding packs. Current car preferences and local-access
-state phases require `rust-ch-3` packs; see the [pack format](routing-pack-format.md).
+The ID wrappers alone did not require rebuilding packs. Current car preferences, local-access
+state phases, and offline traffic-signal/calming flags require `rust-ch-4` packs; see the [pack format](routing-pack-format.md).
 
 Search row kinds use `SearchKind`, and nonzero `SearchId` values replace document/reference
 primitives. Imported rows, stored rows and query reference points are checked against geographic

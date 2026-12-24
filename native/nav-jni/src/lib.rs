@@ -21,8 +21,8 @@ pub use trust::*;
 
 use imu_nav_core::estimator::{
     GpsObservation, InitialEstimate, MotionObservation, NavigationEstimator, NetworkObservation,
-    ObservationTrust, TickOutcome, TravelMode as EstimatorTravelMode, TurnObservation,
-    WalkingObservation,
+    ObservationTrust, TerrainObservation, TickOutcome, TravelMode as EstimatorTravelMode,
+    TurnObservation, WalkingObservation,
 };
 use imu_nav_core::network::{GateResult as NetworkGateResult, NetworkSample, NetworkTracker};
 use imu_nav_core::route::{GeoPoint, RouteGeometry};
@@ -224,6 +224,9 @@ fn reason_code(reason: Reason) -> jint {
         Reason::WeakSignal => 17,
         Reason::FlatSignal => 18,
         Reason::HeadingDifference => 19,
+        Reason::AltitudeJump => 20,
+        Reason::ImuStandstill => 21,
+        Reason::HighSignal => 22,
     }
 }
 

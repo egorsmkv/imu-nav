@@ -566,3 +566,29 @@ fn single_mode_packs_trim_shared_data_and_preserve_routes_and_search() {
         assert!(builder::subset::create(&combined, &output, profile).is_err());
     }
 }
+
+#[test]
+fn traffic_signals_and_calming_are_exported_on_offline_routes() {
+    let tmp = tempfile::tempdir().unwrap();
+    let osm = tmp.path().join("hazards.osm");
+    let xml = r#"<osm version="0.6">
+<node id="1" lat="50.450" lon="30.500"/>
+<node id="2" lat="50.455" lon="30.500"><tag k="traffic_calming" v="bump"/></node>
+<node id="3" lat="50.460" lon="30.500"><tag k="highway" v="traffic_signals"/></node>
+<node id="4" lat="50.465" lon="30.500"><tag k="traffic_calming" v="no"/></node>
+<node id="5" lat="50.470" lon="30.500"/>
+<way id="1"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="5"/><tag k="highway" v="primary"/><tag k="name" v="Signal Ave"/></way>
+</osm>"#;
+    std::fs::write(&osm, xml).unwrap();
+    let out = tmp.path().join("pack");
+    builder::build(&osm, &out, "Hazards", 0, false, false).unwrap();
+    let car = Network::open(&out.join("car.routing")).unwrap();
+    let request = Request {
+        points: vec![[50.4505, 30.500], [50.4695, 30.500]],
+    };
+    let result = route(&car, &request, &AtomicBool::new(false)).unwrap();
+    assert_eq!(result.signals.len(), 1);
+    assert!((result.signals[0][0] - 50.460).abs() < 1e-5);
+    assert_eq!(result.traffic_calming.len(), 1);
+    assert!((result.traffic_calming[0][0] - 50.455).abs() < 1e-5);
+}

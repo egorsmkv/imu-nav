@@ -37,6 +37,19 @@ class NavigationMapCameraTest {
     }
 
     @Test
+    fun approachingManeuverSmoothlyZoomsInEvenAtHighwaySpeed() {
+        val highwayFar = NavigationMapCamera.zoom(TravelMode.CAR, 110f, automatic = true, distToNextM = 500.0)
+        val highwayMid = NavigationMapCamera.zoom(TravelMode.CAR, 110f, automatic = true, distToNextM = 145.0)
+        val highwayNear = NavigationMapCamera.zoom(TravelMode.CAR, 110f, automatic = true, distToNextM = 30.0)
+        assertEquals(NavigationMapCamera.zoom(TravelMode.CAR, 110f, automatic = true), highwayFar, 1e-9)
+        assertTrue(highwayMid > highwayFar && highwayMid < highwayNear)
+        assertEquals(17.0, highwayNear, 1e-9)
+        assertEquals(highwayFar, NavigationMapCamera.zoom(TravelMode.CAR, 110f, automatic = true, distToNextM = Double.NaN), 1e-9)
+        assertEquals(highwayFar, NavigationMapCamera.zoom(TravelMode.CAR, 110f, automatic = true, distToNextM = -10.0), 1e-9)
+        assertEquals(17.5, NavigationMapCamera.zoom(TravelMode.FOOT, 5f, automatic = true, distToNextM = 20.0), 1e-9)
+    }
+
+    @Test
     fun perspectiveRequiresAnActiveCarTripAndEnabledSetting() {
         TravelMode.entries.forEach { mode ->
             listOf(false, true).forEach { active ->

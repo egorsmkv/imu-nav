@@ -323,6 +323,7 @@ class AppGraph(private val context: Context) {
         hub,
         onImu = {
             engine.onImu(it, hub.gyroBias.biasDegS)
+            hub.onImuStopped(engine.motion.stopped, it.elapsedMs)
             trips.onImu(it)
         },
         log = tripLog::write,

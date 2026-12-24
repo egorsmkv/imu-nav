@@ -15,14 +15,25 @@ object NavigationMapCamera {
     private const val WIDE_ZOOM = 14.5
     private const val CLOSE_SPEED_KMH = 10.0
     private const val WIDE_SPEED_KMH = 130.0
+    private const val MANEUVER_ZOOM_START_M = 250.0
+    private const val MANEUVER_ZOOM_END_M = 40.0
 
-    /** Continuous, bounded zoom avoids sudden jumps at speed-band boundaries. */
-    fun zoom(mode: TravelMode, speedKmh: Float, automatic: Boolean): Double {
+    /**
+     * Continuous, bounded zoom avoids sudden jumps at speed-band boundaries. When approaching a
+     * maneuver within [MANEUVER_ZOOM_START_M], smoothly zooms in toward [CLOSE_ZOOM] so junction
+     * geometry stays readable even at highway speed.
+     */
+    fun zoom(mode: TravelMode, speedKmh: Float, automatic: Boolean, distToNextM: Double? = null): Double {
         if (mode == TravelMode.FOOT) return WALK_ZOOM
         if (!automatic) return CAR_ZOOM
         val speed = if (speedKmh.isFinite()) speedKmh.toDouble() else 0.0
         val fraction = ((speed - CLOSE_SPEED_KMH) / (WIDE_SPEED_KMH - CLOSE_SPEED_KMH)).coerceIn(0.0, 1.0)
-        return CLOSE_ZOOM + (WIDE_ZOOM - CLOSE_ZOOM) * fraction
+        val speedZoom = CLOSE_ZOOM + (WIDE_ZOOM - CLOSE_ZOOM) * fraction
+        if (distToNextM == null || !distToNextM.isFinite() || distToNextM < 0.0 || distToNextM >= MANEUVER_ZOOM_START_M) {
+            return speedZoom
+        }
+        val approach = ((MANEUVER_ZOOM_START_M - distToNextM) / (MANEUVER_ZOOM_START_M - MANEUVER_ZOOM_END_M)).coerceIn(0.0, 1.0)
+        return speedZoom + (CLOSE_ZOOM - speedZoom) * approach
     }
 
     /**

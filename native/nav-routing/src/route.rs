@@ -11,7 +11,7 @@ use crate::{
     Result, check,
     geo::{self, Point},
     query::{self, Snap},
-    storage::{LOCAL_ACCESS, LOCAL_EXIT, Network},
+    storage::{LOCAL_ACCESS, LOCAL_EXIT, Network, TRAFFIC_CALMING_END, TRAFFIC_SIGNAL_END},
 };
 use serde::{Deserialize, Serialize};
 use std::sync::atomic::AtomicBool;
@@ -39,8 +39,18 @@ pub struct Route {
     pub maxspeed_kmh: Vec<Option<u16>>,
     pub segment_speed_mps: Vec<f64>,
     pub elevation_m: Option<Vec<f64>>,
+    pub signals: Vec<[f64; 2]>,
+    pub traffic_calming: Vec<[f64; 2]>,
 }
 impl Route {
+    fn push_hazard(list: &mut Vec<[f64; 2]>, point: Point) {
+        let pair = [point.lat, point.lon];
+        if list.last().is_none_or(|last| {
+            last[0].to_bits() != pair[0].to_bits() || last[1].to_bits() != pair[1].to_bits()
+        }) {
+            list.push(pair);
+        }
+    }
     fn point(&mut self, point: Point, speed: f64, limit: u16) {
         if self.geometry.last().is_some_and(|p| {
             p[0].to_bits() == point.lat.to_bits() && p[1].to_bits() == point.lon.to_bits()
@@ -226,8 +236,26 @@ pub(crate) fn append(
             }
             along = next;
         }
+        append_state_hazards(network, route, state, end);
     }
     Ok(())
+}
+
+fn append_state_hazards(
+    network: &Network,
+    route: &mut Route,
+    state: crate::storage::State,
+    end: f64,
+) {
+    if end >= state.distance - 1e-6 && state.point_count > 0 {
+        let endpoint = network.point(state, state.point_count - 1);
+        if state.flags & TRAFFIC_SIGNAL_END != 0 {
+            Route::push_hazard(&mut route.signals, endpoint);
+        }
+        if state.flags & TRAFFIC_CALMING_END != 0 {
+            Route::push_hazard(&mut route.traffic_calming, endpoint);
+        }
+    }
 }
 /// # Errors
 /// Returns malformed input, unavailable graph data, I/O, or request cancellation errors.

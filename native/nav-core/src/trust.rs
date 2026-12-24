@@ -111,6 +111,9 @@ pub enum Reason {
     WeakSignal,
     FlatSignal,
     HeadingDifference,
+    AltitudeJump,
+    ImuStandstill,
+    HighSignal,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -155,6 +158,8 @@ pub struct TrustInput {
     /// Service-area geometry stays with the route/geospatial module; its boolean result enters the
     /// trust firewall so the policy cannot accidentally be bypassed by JNI callers.
     pub inside_service_area: bool,
+    /// Whether fresh IMU motion detection says the device is stationary.
+    pub imu_stopped: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -166,6 +171,7 @@ pub struct TrustConfig {
     pub(crate) max_clock_skew_ms: i64,
     pub(crate) min_satellites_used: u16,
     pub(crate) min_mean_cn0: f64,
+    pub(crate) max_mean_cn0: f64,
     pub(crate) min_cn0_spread: f64,
     pub(crate) max_heading_difference_deg: f64,
     pub(crate) heading_check_min_speed_mps: f64,
@@ -187,6 +193,8 @@ pub struct TrustConfig {
     pub(crate) strong_jam_network_max_accuracy_m: f64,
     pub(crate) strong_jam_chain_ms: i64,
     pub(crate) max_plausible_speed_mps: f64,
+    pub(crate) max_vertical_speed_mps: f64,
+    pub(crate) imu_standstill_min_speed_mps: f64,
 }
 
 /// Raw tuning input; only checked configurations can be installed in a classifier.
@@ -199,6 +207,7 @@ pub struct TrustConfigValues {
     pub max_clock_skew_ms: i64,
     pub min_satellites_used: u16,
     pub min_mean_cn0: f64,
+    pub max_mean_cn0: f64,
     pub min_cn0_spread: f64,
     pub max_heading_difference_deg: f64,
     pub heading_check_min_speed_mps: f64,
@@ -220,6 +229,8 @@ pub struct TrustConfigValues {
     pub strong_jam_network_max_accuracy_m: f64,
     pub strong_jam_chain_ms: i64,
     pub max_plausible_speed_mps: f64,
+    pub max_vertical_speed_mps: f64,
+    pub imu_standstill_min_speed_mps: f64,
 }
 impl Default for TrustConfigValues {
     fn default() -> Self {
@@ -239,6 +250,7 @@ impl TrustConfig {
             max_clock_skew_ms: self.max_clock_skew_ms,
             min_satellites_used: self.min_satellites_used,
             min_mean_cn0: self.min_mean_cn0,
+            max_mean_cn0: self.max_mean_cn0,
             min_cn0_spread: self.min_cn0_spread,
             max_heading_difference_deg: self.max_heading_difference_deg,
             heading_check_min_speed_mps: self.heading_check_min_speed_mps,
@@ -260,82 +272,98 @@ impl TrustConfig {
             strong_jam_network_max_accuracy_m: self.strong_jam_network_max_accuracy_m,
             strong_jam_chain_ms: self.strong_jam_chain_ms,
             max_plausible_speed_mps: self.max_plausible_speed_mps,
+            max_vertical_speed_mps: self.max_vertical_speed_mps,
+            imu_standstill_min_speed_mps: self.imu_standstill_min_speed_mps,
         }
     }
 }
 
-impl TryFrom<TrustConfigValues> for TrustConfig {
-    type Error = imu_nav_types::ValueError;
-    fn try_from(values: TrustConfigValues) -> Result<Self, Self::Error> {
+impl TrustConfigValues {
+    fn validate(&self) -> Result<(), imu_nav_types::ValueError> {
         for (name, value) in [
-            ("altitude_min_m", values.altitude_min_m),
-            ("altitude_max_m", values.altitude_max_m),
-            ("jam_agc_db", values.jam_agc_db),
-            ("hard_jam_agc_db", values.hard_jam_agc_db),
+            ("altitude_min_m", self.altitude_min_m),
+            ("altitude_max_m", self.altitude_max_m),
+            ("jam_agc_db", self.jam_agc_db),
+            ("hard_jam_agc_db", self.hard_jam_agc_db),
         ] {
             if !value.is_finite() {
                 return Err(imu_nav_types::ValueError::Invalid(name));
             }
         }
         for (name, value) in [
-            ("max_speed_mps", values.max_speed_mps),
-            ("max_accuracy_m", values.max_accuracy_m),
-            ("min_mean_cn0", values.min_mean_cn0),
-            ("min_cn0_spread", values.min_cn0_spread),
+            ("max_speed_mps", self.max_speed_mps),
+            ("max_accuracy_m", self.max_accuracy_m),
+            ("min_mean_cn0", self.min_mean_cn0),
+            ("max_mean_cn0", self.max_mean_cn0),
+            ("min_cn0_spread", self.min_cn0_spread),
             (
                 "max_heading_difference_deg",
-                values.max_heading_difference_deg,
+                self.max_heading_difference_deg,
             ),
             (
                 "heading_check_min_speed_mps",
-                values.heading_check_min_speed_mps,
+                self.heading_check_min_speed_mps,
             ),
-            ("frozen_min_speed_mps", values.frozen_min_speed_mps),
-            ("network_difference_min_m", values.network_difference_min_m),
-            ("network_max_accuracy_m", values.network_max_accuracy_m),
+            ("frozen_min_speed_mps", self.frozen_min_speed_mps),
+            ("network_difference_min_m", self.network_difference_min_m),
+            ("network_max_accuracy_m", self.network_max_accuracy_m),
             (
                 "network_difference_max_speed_mps",
-                values.network_difference_max_speed_mps,
+                self.network_difference_max_speed_mps,
             ),
-            ("speed_mismatch_min_mps", values.speed_mismatch_min_mps),
-            ("strong_jam_min_cn0", values.strong_jam_min_cn0),
-            ("strong_jam_min_spread", values.strong_jam_min_spread),
-            ("strong_jam_network_m", values.strong_jam_network_m),
+            ("speed_mismatch_min_mps", self.speed_mismatch_min_mps),
+            ("strong_jam_min_cn0", self.strong_jam_min_cn0),
+            ("strong_jam_min_spread", self.strong_jam_min_spread),
+            ("strong_jam_network_m", self.strong_jam_network_m),
             (
                 "strong_jam_network_max_accuracy_m",
-                values.strong_jam_network_max_accuracy_m,
+                self.strong_jam_network_max_accuracy_m,
             ),
-            ("max_plausible_speed_mps", values.max_plausible_speed_mps),
+            ("max_plausible_speed_mps", self.max_plausible_speed_mps),
+            ("max_vertical_speed_mps", self.max_vertical_speed_mps),
+            (
+                "imu_standstill_min_speed_mps",
+                self.imu_standstill_min_speed_mps,
+            ),
         ] {
             if !value.is_finite() || value < 0.0 {
                 return Err(imu_nav_types::ValueError::Invalid(name));
             }
         }
         for (name, value) in [
-            ("max_clock_skew_ms", values.max_clock_skew_ms),
-            ("frozen_suspect_ms", values.frozen_suspect_ms),
-            ("frozen_bad_ms", values.frozen_bad_ms),
+            ("max_clock_skew_ms", self.max_clock_skew_ms),
+            ("frozen_suspect_ms", self.frozen_suspect_ms),
+            ("frozen_bad_ms", self.frozen_bad_ms),
             (
                 "strong_jam_network_max_age_ms",
-                values.strong_jam_network_max_age_ms,
+                self.strong_jam_network_max_age_ms,
             ),
-            ("strong_jam_chain_ms", values.strong_jam_chain_ms),
+            ("strong_jam_chain_ms", self.strong_jam_chain_ms),
         ] {
             if value < 0 {
                 return Err(imu_nav_types::ValueError::Invalid(name));
             }
         }
-        if values.altitude_min_m > values.altitude_max_m
-            || values.hard_jam_agc_db > values.jam_agc_db
-            || values.frozen_bad_ms < values.frozen_suspect_ms
-            || values.max_heading_difference_deg > 180.0
-            || values.max_speed_mps <= 0.0
-            || values.max_accuracy_m <= 0.0
+        if self.altitude_min_m > self.altitude_max_m
+            || self.hard_jam_agc_db > self.jam_agc_db
+            || self.frozen_bad_ms < self.frozen_suspect_ms
+            || self.max_mean_cn0 < self.min_mean_cn0
+            || self.max_heading_difference_deg > 180.0
+            || self.max_speed_mps <= 0.0
+            || self.max_accuracy_m <= 0.0
         {
             return Err(imu_nav_types::ValueError::Invalid(
                 "trust configuration bounds",
             ));
         }
+        Ok(())
+    }
+}
+
+impl TryFrom<TrustConfigValues> for TrustConfig {
+    type Error = imu_nav_types::ValueError;
+    fn try_from(values: TrustConfigValues) -> Result<Self, Self::Error> {
+        values.validate()?;
         Ok(Self {
             altitude_min_m: values.altitude_min_m,
             altitude_max_m: values.altitude_max_m,
@@ -344,6 +372,7 @@ impl TryFrom<TrustConfigValues> for TrustConfig {
             max_clock_skew_ms: values.max_clock_skew_ms,
             min_satellites_used: values.min_satellites_used,
             min_mean_cn0: values.min_mean_cn0,
+            max_mean_cn0: values.max_mean_cn0,
             min_cn0_spread: values.min_cn0_spread,
             max_heading_difference_deg: values.max_heading_difference_deg,
             heading_check_min_speed_mps: values.heading_check_min_speed_mps,
@@ -365,6 +394,8 @@ impl TryFrom<TrustConfigValues> for TrustConfig {
             strong_jam_network_max_accuracy_m: values.strong_jam_network_max_accuracy_m,
             strong_jam_chain_ms: values.strong_jam_chain_ms,
             max_plausible_speed_mps: values.max_plausible_speed_mps,
+            max_vertical_speed_mps: values.max_vertical_speed_mps,
+            imu_standstill_min_speed_mps: values.imu_standstill_min_speed_mps,
         })
     }
 }
@@ -379,6 +410,7 @@ impl Default for TrustConfig {
             max_clock_skew_ms: 30_000,
             min_satellites_used: 5,
             min_mean_cn0: 20.0,
+            max_mean_cn0: 48.0,
             min_cn0_spread: 1.5,
             max_heading_difference_deg: 165.0,
             heading_check_min_speed_mps: 5.5,
@@ -400,6 +432,8 @@ impl Default for TrustConfig {
             strong_jam_network_max_accuracy_m: 150.0,
             strong_jam_chain_ms: 3_000,
             max_plausible_speed_mps: 150.0 / 3.6,
+            max_vertical_speed_mps: 15.0,
+            imu_standstill_min_speed_mps: 5.0,
         }
     }
 }
@@ -465,6 +499,7 @@ impl TrustClassifier {
         self.check_jamming(&input, &mut hard, &mut soft);
         self.check_receiver(&input, &mut hard, &mut soft);
         self.check_heading(fix, input.compass_deg, &mut soft);
+        self.check_imu_standstill(fix, input.imu_stopped, &mut soft);
 
         let verdict = self.finish_verdict(fix, hard, soft);
         tracing::trace!(level = ?verdict.level, reasons = verdict.reasons.len(), "GPS fix classified");
@@ -593,6 +628,16 @@ impl TrustClassifier {
             + 20.0;
         if distance > reachable {
             hard.push(Reason::Jump);
+        }
+        if let (Some(alt), Some(prev_alt)) = (fix.altitude_m, last.altitude_m)
+            && (0.0..=60.0).contains(&dt_s)
+        {
+            let v_acc1 = fix.vertical_accuracy_m.unwrap_or(30.0);
+            let v_acc2 = last.vertical_accuracy_m.unwrap_or(30.0);
+            let max_alt_delta = self.config.max_vertical_speed_mps * dt_s + v_acc1 + v_acc2 + 30.0;
+            if (alt - prev_alt).abs() > max_alt_delta {
+                soft.push(Reason::AltitudeJump);
+            }
         }
         if let Some(speed) = fix.speed_mps.filter(|_| (0.5..=2.5).contains(&dt_s)) {
             let implied = distance / dt_s;
@@ -789,6 +834,13 @@ impl TrustClassifier {
         }
         if receiver.satellites_used >= 4
             && receiver
+                .mean_cn0_used
+                .is_some_and(|value| value > self.config.max_mean_cn0)
+        {
+            soft.push(Reason::HighSignal);
+        }
+        if receiver.satellites_used >= 4
+            && receiver
                 .cn0_spread_used
                 .is_some_and(|value| value < self.config.min_cn0_spread)
         {
@@ -803,6 +855,26 @@ impl TrustClassifier {
             && angle_difference_deg(bearing, compass) > self.config.max_heading_difference_deg
         {
             soft.push(Reason::HeadingDifference);
+        }
+    }
+
+    fn check_imu_standstill(&self, fix: LocationFix, imu_stopped: bool, soft: &mut Vec<Reason>) {
+        if !imu_stopped {
+            return;
+        }
+        let min_speed = self.config.imu_standstill_min_speed_mps;
+        let reported_moving = fix.speed_mps.is_some_and(|speed| speed >= min_speed);
+        let implied_moving = self
+            .last_good
+            .filter(|last| fix.elapsed_ms > last.elapsed_ms)
+            .is_some_and(|last| {
+                let dt_s = milliseconds_to_seconds(fix.elapsed_ms.saturating_sub(last.elapsed_ms));
+                let noise = fix.horizontal_accuracy_m.unwrap_or(10.0)
+                    + last.horizontal_accuracy_m.unwrap_or(10.0);
+                (1.0..=10.0).contains(&dt_s) && distance_m(last, fix) > noise + min_speed * dt_s
+            });
+        if reported_moving || implied_moving {
+            soft.push(Reason::ImuStandstill);
         }
     }
 }

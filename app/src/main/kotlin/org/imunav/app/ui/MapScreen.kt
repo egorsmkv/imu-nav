@@ -278,7 +278,12 @@ fun MapScreen(
             animateCamera = power.animateCamera,
             initialCenter = startView.point,
             initialZoom = startView.zoom,
-            followZoomDefault = NavigationMapCamera.zoom(nav.travelMode, nav.speedKmh, mapOptions.automaticZoom),
+            followZoomDefault = NavigationMapCamera.zoom(
+                nav.travelMode,
+                nav.speedKmh,
+                mapOptions.automaticZoom,
+                nav.distToNextM.takeIf { nav.active && nav.nextStep != null },
+            ),
             cameraTilt = NavigationMapCamera.tilt(nav.travelMode, nav.active, mapOptions.carPerspective, mapOptions.carTiltDeg),
             offlineStyleJson = if (offlineMapStatus.offlineInUse) app.offlineMap.styleJson(dark, mapCenter ?: startView.point) else null,
             active = mapActive && (searchTarget == null || landscape),

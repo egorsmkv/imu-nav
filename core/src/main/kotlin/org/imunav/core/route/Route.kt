@@ -53,13 +53,15 @@ class Route(
      * The engine compares it with the barometer to find where along the route the car is.
      */
     val elevationM: DoubleArray? = null,
+    /** Speed bumps / traffic-calming nodes along the route (from offline packs or map data). */
+    val trafficCalming: List<GeoPoint> = emptyList(),
 ) {
     init {
         require(elevationM == null || elevationM.size == geometry.size) { "elevationM needs one value per geometry point" }
     }
 
     /** Cached retained-payload estimate for non-blocking recording admission; not a JVM heap measurement. */
-    val recordingWeight: Long = 256L + 2L * summary.length + 64L * geometry.size + 64L * signals.size +
+    val recordingWeight: Long = 256L + 2L * summary.length + 64L * geometry.size + 64L * (signals.size + trafficCalming.size) +
         32L * (maxspeedKmh.size + segmentSpeedMps.size) + 8L * (elevationM?.size ?: 0) +
         steps.sumOf { 128L + 2L * (it.type.wireValue.length + (it.modifier?.wireValue?.length ?: 0) + it.name.length) }
 
@@ -179,13 +181,14 @@ class Route(
         return best
     }
 
-    /** Project traffic signals (and optional extra calming points) onto the route, sorted by s. */
+    /** Project traffic signals and calming points (route-embedded plus optional extras) onto the route, sorted by s. */
     fun hazards(calming: List<GeoPoint> = emptyList(), maxOffsetM: Double = 30.0): List<Hazard> {
         fun toHazards(points: List<GeoPoint>, kind: HazardKind) = points.mapNotNull { point ->
             val projection = project(point, aroundS = 0.0, behindM = 0.0, aheadM = length, globalIfFartherM = 0.0)
             if (projection.offsetM <= maxOffsetM) Hazard(projection.s, kind) else null
         }
-        return (toHazards(signals, HazardKind.TRAFFIC_SIGNAL) + toHazards(calming, HazardKind.TRAFFIC_CALMING)).sortedBy { it.s }
+        val allCalming = if (calming.isEmpty()) trafficCalming else trafficCalming + calming
+        return (toHazards(signals, HazardKind.TRAFFIC_SIGNAL) + toHazards(allCalming, HazardKind.TRAFFIC_CALMING)).sortedBy { it.s }
     }
 }
 

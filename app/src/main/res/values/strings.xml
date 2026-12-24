@@ -683,6 +683,9 @@
     <string name="gps_reason_weak_signal">Weak satellite signals</string>
     <string name="gps_reason_flat_signal">Satellite signals are suspiciously similar</string>
     <string name="gps_reason_heading_difference">GPS direction disagrees with the compass</string>
+    <string name="gps_reason_altitude_jump">GPS altitude jumped implausibly</string>
+    <string name="gps_reason_imu_standstill">GPS reports movement while motion sensors say stopped</string>
+    <string name="gps_reason_high_signal">Satellite signals are unusually strong</string>
     <string name="gps_reason_unknown">GPS failed a reliability check</string>
     <string name="sensor_gyroscope">gyroscope</string>
     <string name="sensor_rotation_vector">orientation sensor</string>

@@ -13,11 +13,15 @@ use crate::{Result, geo::Point};
 use std::{path::Path, sync::Arc as Owner};
 pub(crate) const NONE: u32 = u32::MAX;
 pub const STATE_BYTES: usize = 40;
-pub const MAGIC: &[u8; 8] = b"IMURT003";
+pub const MAGIC: &[u8; 8] = b"IMURT004";
 /// A purpose-limited road can be used to reach a selected endpoint, never for through traffic.
 pub const LOCAL_ACCESS: u16 = 64;
 /// Paired local-access states distinguish leaving an origin from approaching a destination.
 pub const LOCAL_EXIT: u16 = 128;
+/// The directed road state ends at an OSM `highway=traffic_signals` node.
+pub const TRAFFIC_SIGNAL_END: u16 = 256;
+/// The directed road state ends at an OSM `traffic_calming` node (speed bump, hump, table...).
+pub const TRAFFIC_CALMING_END: u16 = 512;
 /// Graph transitions cannot turn a local visit into permission for through traffic.
 #[must_use]
 pub const fn local_transition_allowed(from: u16, to: u16) -> bool {
@@ -299,7 +303,7 @@ impl Network {
             }
             if !(s.speed > 0. && s.speed.is_finite() && s.distance >= 0. && s.distance.is_finite())
                 || s.weight > 1_000_000_000_000
-                || s.flags & !255 != 0
+                || s.flags & !1023 != 0
                 || s.flags & LOCAL_EXIT != 0 && s.flags & LOCAL_ACCESS == 0
             {
                 return Err("invalid road state".into());

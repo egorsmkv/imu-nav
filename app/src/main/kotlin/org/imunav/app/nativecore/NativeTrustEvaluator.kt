@@ -29,7 +29,16 @@ class NativeTrustEvaluator(private val area: ServiceArea) :
         return result and CHANGED_BIT != 0
     }
 
-    override fun evaluate(fix: RawFix, lastGood: RawFix?, lastNet: RawFix?, gnss: GnssSnapshot, jammed: Boolean, compassDeg: Float?, wallNowMs: Long): Verdict {
+    override fun evaluate(
+        fix: RawFix,
+        lastGood: RawFix?,
+        lastNet: RawFix?,
+        gnss: GnssSnapshot,
+        jammed: Boolean,
+        compassDeg: Float?,
+        wallNowMs: Long,
+        imuStopped: Boolean,
+    ): Verdict {
         // Rust owns its trusted anchor; lastGood remains for the JVM replay implementation.
         val doubles = doubleArrayOf(
             fix.lat,
@@ -59,6 +68,7 @@ class NativeTrustEvaluator(private val area: ServiceArea) :
             gnss.dualFrequencyUsed.toLong(),
             gnss.elapsedMs,
             wallNowMs,
+            if (imuStopped) 1 else 0,
         )
         val result = nativeEvaluate(requireHandle(), doubles, longs) ?: error("native trust evaluator failed")
         check(result.isNotEmpty()) { "native trust evaluator returned no verdict" }
@@ -110,6 +120,9 @@ class NativeTrustEvaluator(private val area: ServiceArea) :
             "weak_signal",
             "flat_signal",
             "heading_difference",
+            "altitude_jump",
+            "imu_standstill",
+            "high_signal",
         )
 
         init {

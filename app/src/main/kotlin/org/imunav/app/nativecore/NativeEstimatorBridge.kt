@@ -6,6 +6,7 @@ import org.imunav.core.nav.GuidanceState
 import org.imunav.core.nav.MotionEvidence
 import org.imunav.core.nav.RouteEstimate
 import org.imunav.core.nav.RouteEstimateProvider
+import org.imunav.core.nav.TerrainEvidence
 import org.imunav.core.route.TravelMode
 import java.util.Locale
 
@@ -18,10 +19,20 @@ class NativeEstimatorBridge(private val log: (String) -> Unit) : RouteEstimatePr
     private var lastLogMs = -LOG_EVERY_MS
 
     /** Live engine path: no second shadow tick, and only accepted GPS positions count as restored GPS. */
-    override fun estimate(nowMs: Long, positioning: PositioningSnapshot, motion: MotionEvidence?, turn: TurnEvidence?): RouteEstimate? {
+    override fun estimate(nowMs: Long, positioning: PositioningSnapshot, motion: MotionEvidence?, turn: TurnEvidence?): RouteEstimate? =
+        estimate(nowMs, positioning, motion, turn, terrain = null, jamRecovering = false)
+
+    override fun estimate(
+        nowMs: Long,
+        positioning: PositioningSnapshot,
+        motion: MotionEvidence?,
+        turn: TurnEvidence?,
+        terrain: TerrainEvidence?,
+        jamRecovering: Boolean,
+    ): RouteEstimate? {
         val current = estimator ?: return null
         val state = try {
-            current.tick(nowMs, positioning.lastUsableGps, motion, positioning.lastNet, turn)
+            current.tick(nowMs, positioning.lastUsableGps, motion, positioning.lastNet, turn, terrain, jamRecovering)
         } catch (failure: IllegalStateException) {
             if (nowMs - lastLogMs >= LOG_EVERY_MS) {
                 lastLogMs = nowMs

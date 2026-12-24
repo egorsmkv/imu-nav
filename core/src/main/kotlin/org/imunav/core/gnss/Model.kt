@@ -158,4 +158,10 @@ data class TrustConfig(
     // --- Jump check
     /** Max plausible vehicle speed used by jump gating, m/s (150 km/h). */
     val maxPlausibleSpeedMps: Double = 150.0 / 3.6,
+    /** Max plausible vertical climb/descent rate for road vehicles before flagging an altitude jump, m/s. */
+    val maxVerticalSpeedMps: Double = 15.0,
+    /** Mean C/N0 above this across ≥ 4 used satellites suggests an overpowering close-range RF spoofer (dB-Hz). */
+    val maxMeanCn0: Float = 48f,
+    /** GPS speed (or implied displacement speed) above this while fresh IMU says stopped flags a spoofing check, m/s. */
+    val imuStandstillMinSpeedMps: Float = 5f,
 )

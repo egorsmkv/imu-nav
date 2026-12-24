@@ -4,7 +4,7 @@
 
 ## Offline routing
 
-The [v3 binary format](routing-pack-format.md) shares compact geometry between profiles. Both v1/v2 Rust packs and GraphHopper packs require rebuilding; Tantivy is unchanged.
+The [v4 binary format](routing-pack-format.md) shares compact geometry between profiles and encodes OSM traffic signals and traffic calming nodes on directed roads. Older v1–v3 Rust packs and GraphHopper packs require rebuilding; Tantivy is unchanged.
 
 See the [Rust migration validation report](../benchmarks/rust-routing-2026-10-25.md) for measured pack builds and validation limits.
 
@@ -13,7 +13,7 @@ The app uses `imu-nav-routing`, our Rust runtime, with contraction hierarchies p
 matching are implemented in Rust. GraphHopper has been removed from the project; it is not
 an app or pack-builder dependency. The navigation engine still receives the existing Kotlin `Route`.
 
-**Compatibility:** only packs declaring `"routingFormat":"rust-ch-3"` are accepted. Rebuild or
+**Compatibility:** only packs declaring `"routingFormat":"rust-ch-4"` are accepted. Rebuild or
 download a current pack after upgrading. Existing GraphHopper packs are rejected with a localized
 message and are not rewritten. Import validation completes before replacing the installed pack.
 Display-map archives are unchanged. This remains a research prototype, not a safety system.
@@ -48,7 +48,7 @@ The shared file contains geometry and names. Profile files contain access-specif
 references to that shared data, a snap grid and an immutable CH. They do not contain OSM PBFs, display-map tiles, GraphHopper files or downloaded DEM
 tiles. Route data is memory-mapped instead of deserializing the benchmark's bincode hierarchy.
 The loader checks offsets, sizes, coordinates, CSR ranges, hierarchy acyclicity and shortcut costs.
-The `IMURT003` profile header and all numeric records are explicitly little-endian and versioned.
+The `IMURT004` profile header and all numeric records are explicitly little-endian and versioned.
 
 To bundle a pack in Play builds, copy its ZIP to `app/src/play/assets/routing/pack.zip` and its
 metadata to `app/src/play/assets/routing/pack.json`. Both are gitignored. The F-Droid flavor does not
@@ -108,8 +108,8 @@ Selecting a customer-only road as a stop represents the user's intended visit; t
 verify customer status or missing map restrictions. Delivery-only roads are excluded for cars.
 Access precedence and directional overrides apply independently in both metrics.
 
-v3 packs require rebuilding v2 data. Both car hierarchies share geometry and names. Country-scale
-size/build-time costs and real urban detours need fresh regional measurements; earlier v2 pack
+v4 packs add OSM traffic-signal and traffic-calming state flags and require rebuilding older packs. Both car hierarchies share geometry and names. Country-scale
+size/build-time costs and real urban detours need fresh regional measurements; earlier pack
 sizes do not measure this version. Host fixtures exercise the policy separately from real trips.
 
 ### Elevation

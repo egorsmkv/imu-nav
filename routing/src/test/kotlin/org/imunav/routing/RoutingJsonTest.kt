@@ -32,6 +32,11 @@ class RoutingJsonTest {
         assertContentEquals(doubleArrayOf(100.0, 101.0), route.elevationM)
         assertNull(RoutingJson.route(response.replace("\"modifier\":\"left\"", "\"modifier\":\"\"")).steps.single().modifier)
         assertNull(RoutingJson.route(response.replace("[100,101]", "null")).elevationM)
+        val withHazards = RoutingJson.route(
+            response.dropLast(1) + ""","signals":[[50.005,30.0]],"trafficCalming":[[50.002,30.0]]}""",
+        )
+        assertEquals(listOf(GeoPoint(50.005, 30.0)), withHazards.signals)
+        assertEquals(listOf(GeoPoint(50.002, 30.0)), withHazards.trafficCalming)
         assertTrue(RoutingJson.route("""{"geometry":[],"steps":[],"durationS":0}""").geometry.isEmpty())
     }
 

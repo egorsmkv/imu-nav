@@ -76,11 +76,20 @@ class PositioningHub(
     var judgedFixObserver: ((JudgedFix) -> Unit)? = null
     private var jamEndedAtMs = -1L
     private var lastAgcMs = -1L
+    private var imuStopped = false
+    private var imuStoppedAtMs = -1L
 
     /** Record raw sensor timing before forwarding it to the experimental inertial estimator. */
     fun onInertial(sample: InertialSample, arrivalMs: Long) {
         recorder?.invoke(TripEvent.Inertial(arrivalMs, sample))
         inertialObserver?.invoke(sample)
+    }
+
+    /** Record whether fresh IMU motion detection says the device is stationary. */
+    fun onImuStopped(stopped: Boolean, elapsedMs: Long) {
+        if (elapsedMs < 0 || elapsedMs < imuStoppedAtMs) return
+        imuStopped = stopped
+        imuStoppedAtMs = elapsedMs
     }
 
     /**
@@ -114,7 +123,8 @@ class PositioningHub(
         if (lastJudged?.let { fix.elapsedMs <= it.fix.elapsedMs } == true) {
             return Verdict(TrustLevel.BAD, listOf("dup_time"))
         }
-        val verdict = classifier.evaluate(fix, lastGood, lastNet, gnss, jammed, compassDeg, wallClock())
+        val stoppedNow = imuStopped && imuStoppedAtMs in 0..fix.elapsedMs && fix.elapsedMs - imuStoppedAtMs <= IMU_STOPPED_MAX_AGE_MS
+        val verdict = classifier.evaluate(fix, lastGood, lastNet, gnss, jammed, compassDeg, wallClock(), stoppedNow)
         // Keep clock-invalid evidence in the recording, but never let it replace current state.
         if (verdict.reasons.any { it.startsWith("clock_skew") }) return verdict
         val judged = JudgedFix(fix, verdict)
@@ -206,5 +216,9 @@ class PositioningHub(
     fun snapshot(nowMs: Long): PositioningSnapshot {
         updateGpsState(nowMs)
         return PositioningSnapshot(lastUsable, lastGood, lastNet, lastCell, gpsState, jammed, compassDeg)
+    }
+
+    private companion object {
+        const val IMU_STOPPED_MAX_AGE_MS = 3_000L
     }
 }

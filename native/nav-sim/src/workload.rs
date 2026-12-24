@@ -640,6 +640,7 @@ fn classify(
             compass_deg: Some(0.0),
             jammed: jammer.jammed(),
             inside_service_area: true,
+            imu_stopped: false,
         });
         outcome.hash(verdict.level as u64);
         for reason in &verdict.reasons {

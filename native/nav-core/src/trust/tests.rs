@@ -118,6 +118,7 @@ fn input(fix: LocationFix) -> TrustInput {
         compass_deg: None,
         jammed: false,
         inside_service_area: true,
+        imu_stopped: false,
     }
 }
 
@@ -585,6 +586,44 @@ fn rejected_time_does_not_rewind_sequence_or_detector_state() {
     classifier.reset();
     assert_eq!(
         classifier.evaluate(input(fix(1000))).level,
+        TrustLevel::Good
+    );
+}
+
+#[test]
+fn altitude_jump_high_signal_and_imu_standstill_are_suspect() {
+    let mut classifier = TrustClassifier::new(TrustConfig::default());
+    let anchor = fix(1_000);
+    assert_eq!(classifier.evaluate(input(anchor)).level, TrustLevel::Good);
+
+    // Implausible vertical jump (+200 m in 1 s with 3 m vertical accuracy) is SUSPECT.
+    let mut alt_jump_fix = fix(2_000);
+    alt_jump_fix.altitude_m = Some(350.0);
+    let alt_verdict = classifier.evaluate(input(alt_jump_fix));
+    assert_eq!(alt_verdict.level, TrustLevel::Suspect);
+    assert!(alt_verdict.reasons.contains(&Reason::AltitudeJump));
+
+    // Abnormally high mean C/N0 (> 48 dB-Hz across >= 4 sats) is SUSPECT.
+    let mut high_cn0_input = input(fix(3_000));
+    high_cn0_input.receiver.mean_cn0_used = Some(52.0);
+    let cn0_verdict = classifier.evaluate(high_cn0_input);
+    assert_eq!(cn0_verdict.level, TrustLevel::Suspect);
+    assert!(cn0_verdict.reasons.contains(&Reason::HighSignal));
+
+    // GPS claiming 10 m/s while IMU says stationary is SUSPECT; 0 m/s while stationary is GOOD.
+    let mut standstill_moving = input(fix(4_000));
+    standstill_moving.imu_stopped = true;
+    let imu_verdict = classifier.evaluate(standstill_moving);
+    assert_eq!(imu_verdict.level, TrustLevel::Suspect);
+    assert!(imu_verdict.reasons.contains(&Reason::ImuStandstill));
+
+    let mut standstill_quiet = input(LocationFix {
+        speed_mps: Some(0.0),
+        ..fix(5_000)
+    });
+    standstill_quiet.imu_stopped = true;
+    assert_eq!(
+        classifier.evaluate(standstill_quiet).level,
         TrustLevel::Good
     );
 }

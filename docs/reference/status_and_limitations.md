@@ -5,8 +5,10 @@
 - Walking mode is new and tuned only on simulations; record a few walks (with GPS) and check them
   with the replay tool before relying on it.
 
-- Offline routing packs carry no traffic-signal data yet, so the stop-at-signal snap and signal
-  speed plan stay inactive. The OSRM fallback uses the public demo server — self-host it for real use.
+- Offline `rust-ch-4` routing packs carry OSM `highway=traffic_signals` and `traffic_calming`
+  nodes, activating stop-at-signal snap and signal/calming speed caps offline where mapped in OSM
+  (older packs require rebuilding). The OSRM fallback uses the public demo server — self-host it
+  for real use.
 - The app accepts valid positions worldwide. Spoofing checks still reject mock, implausible and
   inconsistent fixes. An installed regional map pack switches to the online map outside its bounds;
   routing and tower positioning still need regional offline data or their configured online sources.

@@ -1,6 +1,7 @@
 package org.imunav.routing
 
 import org.imunav.core.geo.GeoPoint
+import org.imunav.core.route.HazardKind
 import org.imunav.core.route.ManeuverModifier
 import org.imunav.core.route.ManeuverType
 import org.imunav.core.route.RoadPreference
@@ -102,9 +103,38 @@ class RustOfflineGraphTest {
     fun oldPacksAreRejectedBeforeOpeningNativeFiles() {
         val temporary = createTempDirectory().toFile()
         try {
-            for (format in listOf(null, "rust-ch-1", "rust-ch-2")) {
+            for (format in listOf(null, "rust-ch-1", "rust-ch-2", "rust-ch-3")) {
                 File(temporary, PackInfo.FILE).writeText(PackInfo("old", "", "", doubleArrayOf(50.0, 51.0, 30.0, 31.0), 0, routingFormat = format).toJson())
                 assertFailsWith<OfflineRoutingException> { OfflineGraph.load(temporary) }
+            }
+        } finally {
+            temporary.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun offlineRoutesExposeTrafficSignalsAndTrafficCalmingForHazards() {
+        val hazardOsm = """
+            <osm version="0.6">
+            <node id="1" lat="50.450" lon="30.500"/>
+            <node id="2" lat="50.455" lon="30.500"><tag k="traffic_calming" v="bump"/></node>
+            <node id="3" lat="50.460" lon="30.500"><tag k="highway" v="traffic_signals"/></node>
+            <node id="4" lat="50.470" lon="30.500"/>
+            <way id="1"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/><tag k="highway" v="primary"/><tag k="name" v="Signal Ave"/></way>
+            </osm>
+        """.trimIndent()
+        val temporary = createTempDirectory().toFile()
+        try {
+            val input = File(temporary, "hazards.osm").also { it.writeText(hazardOsm) }
+            val pack = File(temporary, "pack")
+            buildGraph(input, pack, "Hazards", minNetworkSize = 0, withSearch = false)
+            OfflineGraph.load(pack).use { graph ->
+                val route = graph.route(listOf(GeoPoint(50.4505, 30.500), GeoPoint(50.4695, 30.500)))
+                assertEquals(1, route.signals.size)
+                assertEquals(1, route.trafficCalming.size)
+                val kinds = route.hazards().map { it.kind }
+                assertTrue(HazardKind.TRAFFIC_SIGNAL in kinds)
+                assertTrue(HazardKind.TRAFFIC_CALMING in kinds)
             }
         } finally {
             temporary.deleteRecursively()

@@ -21,7 +21,7 @@ data class PackInfo(
 
     companion object {
         const val FILE = "pack.json"
-        const val FORMAT = "rust-ch-3"
+        const val FORMAT = "rust-ch-4"
 
         /** Parse metadata before native I/O; malformed bounds and unsupported profiles are rejected. */
         fun parse(json: String): PackInfo? = runCatching {

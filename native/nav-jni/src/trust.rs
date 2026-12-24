@@ -100,13 +100,16 @@ pub extern "system" fn Java_org_imunav_app_nativecore_NativeTrustEvaluator_nativ
 ) -> jintArray {
     let _profile = crate::device_profile::measure(crate::device_profile::TRUST_EVALUATE);
     catch_unwind(AssertUnwindSafe(|| {
-        if env.get_array_length(&doubles).ok()? < 14 || env.get_array_length(&longs).ok()? < 11 {
+        let long_len = env.get_array_length(&longs).ok()?;
+        if env.get_array_length(&doubles).ok()? < 14 || long_len < 11 {
             return None;
         }
         let mut d = [0.0; 14];
-        let mut l = [0_i64; 11];
+        let mut l = [0_i64; 12];
+        let read_longs = usize::try_from(long_len.min(12)).ok()?;
         env.get_double_array_region(&doubles, 0, &mut d).ok()?;
-        env.get_long_array_region(&longs, 0, &mut l).ok()?;
+        env.get_long_array_region(&longs, 0, &mut l[..read_longs])
+            .ok()?;
         let fix = LocationFix {
             wall_time_ms: l[0],
             elapsed_ms: l[1],
@@ -151,6 +154,7 @@ pub extern "system" fn Java_org_imunav_app_nativecore_NativeTrustEvaluator_nativ
             compass_deg: optional(d[13]),
             jammed: false,
             inside_service_area: l[3] != 0,
+            imu_stopped: read_longs >= 12 && l[11] != 0,
         };
         let verdict = {
             let mut registry = trust_classifiers().lock().ok()?;

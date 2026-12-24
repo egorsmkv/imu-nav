@@ -15,7 +15,7 @@ mod restrictions;
 mod search;
 pub mod subset;
 mod write;
-use crate::storage::LOCAL_ACCESS;
+use crate::storage::{LOCAL_ACCESS, TRAFFIC_CALMING_END, TRAFFIC_SIGNAL_END};
 use crate::{
     Result,
     geo::{self, Point},
@@ -290,6 +290,8 @@ fn read_source(input: &Path, with_search: bool, addresses: bool) -> Result<Impor
                 if tags.contains_key("barrier")
                     || profile::barrier(&tags, Mode::Car)
                     || profile::barrier(&tags, Mode::Foot)
+                    || is_traffic_signal(&tags)
+                    || is_traffic_calming(&tags)
                 {
                     *usage.entry(id).or_default() += 2;
                 }
@@ -314,6 +316,16 @@ fn read_source(input: &Path, with_search: bool, addresses: bool) -> Result<Impor
         relations,
         search,
     })
+}
+
+fn is_traffic_signal(tags: &Tags) -> bool {
+    tags.get("highway")
+        .is_some_and(|value| value == "traffic_signals")
+}
+
+fn is_traffic_calming(tags: &Tags) -> bool {
+    tags.get("traffic_calming")
+        .is_some_and(|value| !value.is_empty() && value != "no")
 }
 
 /// Split ways only at topology changes, keeping all intermediate geometry and elevation samples.
@@ -371,6 +383,7 @@ fn roads_for(
                     .round()
                     .max(1.) as u64;
                 let highway = way.tags.get("highway").map_or("", String::as_str);
+                let end_tags = nodes.get(&to).map(|node| &node.tags);
                 let flags = u16::from(way.tags.get("junction").is_some_and(|s| s == "roundabout"))
                     | if profile::local_access(&way.tags, mode, reverse) {
                         LOCAL_ACCESS
@@ -381,6 +394,16 @@ fn roads_for(
                     | if highway.ends_with("_link") { 4 } else { 0 }
                     | if way.tags.get("route").is_some_and(|s| s == "ferry") {
                         8
+                    } else {
+                        0
+                    }
+                    | if end_tags.is_some_and(is_traffic_signal) {
+                        TRAFFIC_SIGNAL_END
+                    } else {
+                        0
+                    }
+                    | if end_tags.is_some_and(is_traffic_calming) {
+                        TRAFFIC_CALMING_END
                     } else {
                         0
                     };

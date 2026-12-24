@@ -15,6 +15,9 @@ pub use motion::MotionObservation;
 mod network_position;
 use network_position::NetworkEvidence;
 pub use network_position::NetworkObservation;
+mod terrain;
+pub use terrain::TerrainObservation;
+use terrain::TerrainState;
 mod turn;
 pub use turn::TurnObservation;
 use turn::TurnState;
@@ -45,10 +48,12 @@ const OBD_MAX_AGE_MS: i64 = 2_500;
 const GPS_SEARCH_BEHIND_M: f64 = 250.0;
 const GPS_SEARCH_AHEAD_M: f64 = 2_500.0;
 const GPS_GLOBAL_IF_FARTHER_M: f64 = 120.0;
-// Match the live engine's normal SUSPECT gates. Recovery cannot relax them without an
-// explicit recovery signal, which the comparison estimator does not currently receive.
+// Normal and post-jam-recovery SUSPECT pre-filter gates matching the live engine; Kalman NIS
+// covariance gates are never relaxed.
 const SUSPECT_MAX_OFFSET_M: f64 = 60.0;
 const SUSPECT_MAX_JUMP_M: f64 = 300.0;
+const SUSPECT_RECOVERY_MAX_JUMP_M: f64 = 600.0;
+const SUSPECT_RECOVERY_MAX_ACCURACY_M: f64 = 150.0;
 const SCALE_MIN_SPEED_MPS: f64 = 5.0;
 const SCALE_MIN_RATIO: f64 = 0.8;
 const SCALE_MAX_RATIO: f64 = 1.2;
@@ -123,6 +128,7 @@ struct FilterState {
     walking_valid_until_ms: Option<i64>,
     network_evidence: NetworkEvidence,
     turn_state: TurnState,
+    terrain_state: TerrainState,
 }
 
 /// A continuous plateau of accepted raw OBD readings. Calibration during acceleration would
@@ -178,6 +184,7 @@ struct HistoryFrame {
     network: Option<NetworkObservation>,
     turn: Option<TurnObservation>,
     walking: Option<WalkingObservation>,
+    terrain: Option<TerrainObservation>,
 }
 
 impl NavigationEstimator {
@@ -217,6 +224,7 @@ impl NavigationEstimator {
             walking_valid_until_ms: None,
             network_evidence: NetworkEvidence::new(now_ms),
             turn_state: TurnState::new(now_ms),
+            terrain_state: TerrainState::new(now_ms),
         };
         // Walking starts/restores stationary until recorded GPS, steps or IMU supply movement.
         if mode == TravelMode::Foot {
@@ -237,6 +245,7 @@ impl NavigationEstimator {
                 network: None,
                 turn: None,
                 walking: None,
+                terrain: None,
             }]),
         })
     }
@@ -369,7 +378,37 @@ impl NavigationEstimator {
         turn: Option<TurnObservation>,
         walking: Option<WalkingObservation>,
     ) -> Result<TickOutcome, FilterError> {
-        self.try_tick(|pending| pending.tick_inner(now_ms, gps, motion, network, turn, walking))
+        self.tick_full(now_ms, gps, motion, network, turn, walking, None, false)
+    }
+
+    /// Full estimator step including optional barometric terrain matching and jam-recovery state.
+    ///
+    /// # Errors
+    /// Returns [`FilterError`] for invalid filter updates, without changing the estimator.
+    #[allow(clippy::too_many_arguments)]
+    pub fn tick_full(
+        &mut self,
+        now_ms: i64,
+        gps: Option<GpsObservation>,
+        motion: Option<MotionObservation>,
+        network: Option<NetworkObservation>,
+        turn: Option<TurnObservation>,
+        walking: Option<WalkingObservation>,
+        terrain: Option<TerrainObservation>,
+        jam_recovering: bool,
+    ) -> Result<TickOutcome, FilterError> {
+        self.try_tick(|pending| {
+            pending.tick_inner(
+                now_ms,
+                gps,
+                motion,
+                network,
+                turn,
+                walking,
+                terrain,
+                jam_recovering,
+            )
+        })
     }
 
     /// A pending tick owns its history; an error cannot publish any part of that update.
@@ -409,6 +448,7 @@ impl NavigationEstimator {
         feature = "profiling",
         hotpath::measure(impl_type = "NavigationEstimator")
     )]
+    #[allow(clippy::too_many_arguments)]
     fn tick_inner(
         &mut self,
         now_ms: i64,
@@ -417,6 +457,8 @@ impl NavigationEstimator {
         network: Option<NetworkObservation>,
         turn: Option<TurnObservation>,
         walking: Option<WalkingObservation>,
+        terrain: Option<TerrainObservation>,
+        jam_recovering: bool,
     ) -> Result<TickOutcome, FilterError> {
         let mut projection = None;
         let mut position_accepted = false;
@@ -440,89 +482,118 @@ impl NavigationEstimator {
                         && frame.motion.is_none()
                         && frame.turn.is_none()
                         && frame.walking.is_none()
-                        && frame.network.is_none(),
+                        && frame.network.is_none()
+                        && frame.terrain.is_none(),
                 )
             })
         }) {
-            self.last_gps_ms = ElapsedMs::new(observation.elapsed_ms).ok();
-            let original_state = self.state.clone();
-            let mut later = Vec::new();
-            // Replay same-time hints too. OBD must precede GNSS (plateau calibration), then
-            // GNSS precedes coarse positions and motion hints. Keep the initial checkpoint.
-            while self.history.len() > 1
-                && self
-                    .history
-                    .back()
-                    .is_some_and(|frame| frame.state.elapsed_ms >= observation.elapsed_ms)
-            {
-                if let Some(frame) = self.history.pop_back() {
-                    later.push(frame);
-                }
-            }
-            let preserved_frames = self.history.len();
-            if let Some(frame) = self.history.back() {
-                self.state = frame.state.clone();
-            }
-            self.state.predict_to(observation.elapsed_ms, self.mode)?;
-            for frame in later
-                .iter()
-                .rev()
-                .filter(|frame| frame.state.elapsed_ms == observation.elapsed_ms)
-            {
-                if let Some(speed) = frame.vehicle_speed_mps {
-                    self.state.apply_vehicle_speed(speed)?;
-                    self.remember(Some(speed));
-                }
-            }
-            (projection, position_accepted, speed_accepted) = self.apply_gps(observation)?;
-            if position_accepted || speed_accepted {
-                self.remember(None);
-                for frame in later.into_iter().rev() {
-                    if frame.state.elapsed_ms == observation.elapsed_ms
-                        && frame.vehicle_speed_mps.is_some()
-                    {
-                        continue;
-                    }
-                    self.state.predict_to(frame.state.elapsed_ms, self.mode)?;
-                    if let Some(speed) = frame.vehicle_speed_mps {
-                        self.state.apply_vehicle_speed(speed)?;
-                    } else {
-                        self.apply_network(frame.network, frame.motion)?;
-                        self.apply_motion(frame.motion)?;
-                        self.apply_turn(frame.turn)?;
-                        self.apply_walking(frame.walking)?;
-                    }
-                    self.remember_observations(
-                        frame.vehicle_speed_mps,
-                        frame.motion,
-                        frame.network,
-                        frame.turn,
-                        frame.walking,
-                    );
-                }
-            } else {
-                // A rejected observation must not change process-noise partitioning or cause
-                // later OBD gates to be re-evaluated with a different covariance.
-                self.state = original_state;
-                // Only same-time OBD checkpoints were appended to the preserved prefix. They
-                // replace removed frames at an earlier timestamp, so neither retention limit
-                // can evict the prefix. Restore the owned suffix instead of cloning it upfront.
-                self.history.truncate(preserved_frames);
-                self.history.extend(later.into_iter().rev());
-            }
+            (projection, position_accepted, speed_accepted) =
+                self.replay_gps_observation(observation, jam_recovering)?;
         }
         self.state.predict_to(now_ms, self.mode)?;
-        self.apply_network(network, motion)?;
-        self.apply_motion(motion)?;
-        self.apply_turn(turn)?;
-        self.apply_walking(walking)?;
-        self.remember_observations(None, motion, network, turn, walking);
+        self.apply_non_gps_hints(motion, network, turn, walking, terrain)?;
+        self.remember_observations(None, motion, network, turn, walking, terrain);
         Ok(TickOutcome {
             estimate: self.estimate(),
             projection,
             position_accepted,
             speed_accepted,
         })
+    }
+
+    fn replay_gps_observation(
+        &mut self,
+        observation: GpsObservation,
+        jam_recovering: bool,
+    ) -> Result<(Option<Projection>, bool, bool), FilterError> {
+        self.last_gps_ms = ElapsedMs::new(observation.elapsed_ms).ok();
+        let original_state = self.state.clone();
+        let mut later = Vec::new();
+        // Replay same-time hints too. OBD must precede GNSS (plateau calibration), then
+        // GNSS precedes coarse positions and motion hints. Keep the initial checkpoint.
+        while self.history.len() > 1
+            && self
+                .history
+                .back()
+                .is_some_and(|frame| frame.state.elapsed_ms >= observation.elapsed_ms)
+        {
+            if let Some(frame) = self.history.pop_back() {
+                later.push(frame);
+            }
+        }
+        let preserved_frames = self.history.len();
+        if let Some(frame) = self.history.back() {
+            self.state = frame.state.clone();
+        }
+        self.state.predict_to(observation.elapsed_ms, self.mode)?;
+        for frame in later
+            .iter()
+            .rev()
+            .filter(|frame| frame.state.elapsed_ms == observation.elapsed_ms)
+        {
+            if let Some(speed) = frame.vehicle_speed_mps {
+                self.state.apply_vehicle_speed(speed)?;
+                self.remember(Some(speed));
+            }
+        }
+        let (projection, position_accepted, speed_accepted) =
+            self.apply_gps(observation, jam_recovering)?;
+        if position_accepted || speed_accepted {
+            self.remember(None);
+            for frame in later.into_iter().rev() {
+                if frame.state.elapsed_ms == observation.elapsed_ms
+                    && frame.vehicle_speed_mps.is_some()
+                {
+                    continue;
+                }
+                self.state.predict_to(frame.state.elapsed_ms, self.mode)?;
+                if let Some(speed) = frame.vehicle_speed_mps {
+                    self.state.apply_vehicle_speed(speed)?;
+                } else {
+                    self.apply_non_gps_hints(
+                        frame.motion,
+                        frame.network,
+                        frame.turn,
+                        frame.walking,
+                        frame.terrain,
+                    )?;
+                }
+                self.remember_observations(
+                    frame.vehicle_speed_mps,
+                    frame.motion,
+                    frame.network,
+                    frame.turn,
+                    frame.walking,
+                    frame.terrain,
+                );
+            }
+        } else {
+            // A rejected observation must not change process-noise partitioning or cause
+            // later OBD gates to be re-evaluated with a different covariance.
+            self.state = original_state;
+            // Only same-time OBD checkpoints were appended to the preserved prefix. They
+            // replace removed frames at an earlier timestamp, so neither retention limit
+            // can evict the prefix. Restore the owned suffix instead of cloning it upfront.
+            self.history.truncate(preserved_frames);
+            self.history.extend(later.into_iter().rev());
+        }
+        Ok((projection, position_accepted, speed_accepted))
+    }
+
+    fn apply_non_gps_hints(
+        &mut self,
+        motion: Option<MotionObservation>,
+        network: Option<NetworkObservation>,
+        turn: Option<TurnObservation>,
+        walking: Option<WalkingObservation>,
+        terrain: Option<TerrainObservation>,
+    ) -> Result<(), FilterError> {
+        self.apply_network(network, motion)?;
+        self.apply_motion(motion)?;
+        self.apply_turn(turn)?;
+        self.apply_walking(walking)?;
+        self.apply_terrain(terrain)?;
+        Ok(())
     }
 
     /// Checks route consistency independently of covariance before either GNSS update.
@@ -533,6 +604,7 @@ impl NavigationEstimator {
     fn apply_gps(
         &mut self,
         observation: GpsObservation,
+        jam_recovering: bool,
     ) -> Result<(Option<Projection>, bool, bool), FilterError> {
         // Validate supplied accuracy before applying any floors or trust multipliers. Missing
         // fields retain the documented defaults; invalid fields fail the whole tick atomically.
@@ -552,12 +624,22 @@ impl NavigationEstimator {
                 GPS_GLOBAL_IF_FARTHER_M,
             )
             .map_err(|_| FilterError::NonFinite)?;
-        if observation.trust == ObservationTrust::Suspect
-            && (projected.offset().get() >= SUSPECT_MAX_OFFSET_M
-                || (projected.position().get() - self.estimate().position_m).abs()
-                    >= SUSPECT_MAX_JUMP_M)
-        {
-            return Ok((Some(projected), false, false));
+        if observation.trust == ObservationTrust::Suspect {
+            let max_jump = if jam_recovering {
+                SUSPECT_RECOVERY_MAX_JUMP_M
+            } else {
+                SUSPECT_MAX_JUMP_M
+            };
+            let accuracy_ok = !jam_recovering
+                || observation
+                    .position_accuracy_m
+                    .is_some_and(|acc| acc <= SUSPECT_RECOVERY_MAX_ACCURACY_M);
+            if projected.offset().get() >= SUSPECT_MAX_OFFSET_M
+                || (projected.position().get() - self.estimate().position_m).abs() >= max_jump
+                || !accuracy_ok
+            {
+                return Ok((Some(projected), false, false));
+            }
         }
         let multiplier = match observation.trust {
             ObservationTrust::Good => 1.0,
@@ -616,7 +698,7 @@ impl NavigationEstimator {
 
     /// Keeps bounded replay work and one checkpoint preceding the time window when available.
     fn remember(&mut self, vehicle_speed_mps: Option<f64>) {
-        self.remember_observations(vehicle_speed_mps, None, None, None, None);
+        self.remember_observations(vehicle_speed_mps, None, None, None, None, None);
     }
 
     /// Retains model hints as events, not just their resulting speed, for delayed-GNSS replay.
@@ -627,6 +709,7 @@ impl NavigationEstimator {
         network: Option<NetworkObservation>,
         turn: Option<TurnObservation>,
         walking: Option<WalkingObservation>,
+        terrain: Option<TerrainObservation>,
     ) {
         self.history.push_back(HistoryFrame {
             state: self.state.clone(),
@@ -635,6 +718,7 @@ impl NavigationEstimator {
             network,
             turn,
             walking,
+            terrain,
         });
         let cutoff_ms = self.state.elapsed_ms.saturating_sub(GPS_HISTORY_MS);
         while self.history.len() > MAX_HISTORY_FRAMES
@@ -665,6 +749,7 @@ impl NavigationEstimator {
         self.route = route;
         self.state.network_evidence.reroute(self.state.elapsed_ms);
         self.state.turn_state = TurnState::new(self.state.elapsed_ms);
+        self.state.terrain_state = TerrainState::new(self.state.elapsed_ms);
         self.history.clear();
         self.remember(None);
         tracing::debug!(mode = ?self.mode, "navigation route replaced");

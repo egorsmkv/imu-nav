@@ -159,7 +159,10 @@ class NavigationEngine(
     private val networkCorrection = NetworkCorrection(net, ::log)
 
     // Turn matching owns its state and resets it whenever the route changes.
-    private val turnProgress = TurnProgress(motion, net, ::settings, { phrases }, ::log, ::offerDeviation) { networkCorrection.clearCatchUp() }
+    private val turnProgress = TurnProgress(motion, net, ::settings, { phrases }, ::log, ::offerDeviation) { src ->
+        networkCorrection.clearCatchUp()
+        if (src == "hold" || src == "gyro") drDriftM = min(drDriftM, TURN_SNAP_DRIFT_AFTER_M)
+    }
 
     // Compass / signals
     private var compassMismatchSinceMs = 0L
@@ -432,7 +435,8 @@ class NavigationEngine(
     private fun tickNative(car: RouteCursor, pos: PositioningSnapshot, nowMs: Long, dt: Double) {
         processNetwork(car, pos.lastNet, nowMs)
         val input = if (simulateGpsLoss || pos.lastUsableGps?.verdict?.level == TrustLevel.BAD) pos.copy(lastUsableGps = null) else pos
-        val estimate = nativeEstimator?.estimate(nowMs, input, motionEvidence(nowMs), turnEvidence(nowMs))?.takeIf { it.valid }
+        val terrain = if (!source.isGps) terrainEvidence(car, nowMs) else null
+        val estimate = nativeEstimator?.estimate(nowMs, input, motionEvidence(nowMs), turnEvidence(nowMs), terrain, recovery.active(nowMs))?.takeIf { it.valid }
         if (estimate == null) {
             // Hold during asynchronous restore. Never silently switch algorithms or invent movement.
             currentSpeed = 0.0
@@ -449,11 +453,22 @@ class NavigationEngine(
                 freshVehicleSpeed(nowMs) != null -> PositionSource.DR_OBD
                 else -> PositionSource.DR
             }
+            if (mode == TravelMode.CAR) checkBlindUturn(car, nowMs)
         }
         odometerM += currentSpeed * dt
         elevation.onTravel(odometerM, nowMs)
         deviationTick(nowMs)
         publish(car, pos, nowMs, estimate.safetyRadiusM)
+    }
+
+    /** Barometric terrain evidence for the native estimator when a clear hill fit exists. */
+    private fun terrainEvidence(car: RouteCursor, nowMs: Long): TerrainEvidence? {
+        if (!settings().terrainMatch || !car.route.hasElevation || nowMs - lastTerrainTryMs < TERRAIN_EVERY_MS) return null
+        lastTerrainTryMs = nowMs
+        val search = (state.uncertaintyM * 1.5).coerceIn(TERRAIN_MIN_SEARCH_M, TERRAIN_MAX_SEARCH_M)
+        val scales = if (freshVehicleSpeed(nowMs) != null) ElevationMatcher.VEHICLE_SPEED_SCALES else ElevationMatcher.DEFAULT_SCALES
+        val match = elevation.match(car.route, car.s, search, nowMs, scales) ?: return null
+        return TerrainEvidence(match.s, TERRAIN_DRIFT_AFTER_M, nowMs)
     }
 
     /** Keep raw GOOD-GPS off-route detection even when the route-constrained filter rejects its projection. */
@@ -949,7 +964,7 @@ class NavigationEngine(
     /** Build the new [GuidanceState] for the UI (position, next maneuver, uncertainty…) and speak. */
     private fun publish(car: RouteCursor, pos: PositioningSnapshot, nowMs: Long, nativeUncertaintyM: Double? = null, announceGuidance: Boolean = true) {
         val config = settings()
-        val progress = state.withRouteProgress(car, config.arriveM, announceGuidance)
+        val progress = state.withRouteProgress(car, config.arriveM, announceGuidance, speedProfile, mode)
         val blindS = ((nowMs - if (lastGpsUseMs > 0) lastGpsUseMs else navStartMs) / 1000).toInt()
         val netFresh = activeNavigationMethod == NavigationMethod.HYBRID && pos.lastNet?.let { nowMs - it.elapsedMs < 30_000 } == true
         val uncertainty = nativeUncertaintyM ?: kotlinUncertainty(source, cellAccuracyM, lastGpsUseMs > 0, startAccuracyM, netFresh, drDriftM)
@@ -1021,7 +1036,8 @@ class NavigationEngine(
         private const val TERRAIN_MAX_SEARCH_M = 1_000.0
         private const val TERRAIN_MIN_SHIFT_M = 20.0
 
-        /** After a terrain fix the position is known to about this, meters (DEM resolution + fit). */
+        /** After a terrain fix or gyro-confirmed turn the position is known to about this, meters. */
         private const val TERRAIN_DRIFT_AFTER_M = 40.0
+        private const val TURN_SNAP_DRIFT_AFTER_M = 25.0
     }
 }

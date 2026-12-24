@@ -693,6 +693,9 @@
     <string name="gps_reason_weak_signal">Слабкі сигнали супутників</string>
     <string name="gps_reason_flat_signal">Сигнали супутників підозріло однакові</string>
     <string name="gps_reason_heading_difference">Напрямок GPS не збігається з компасом</string>
+    <string name="gps_reason_altitude_jump">Висота GPS змінилася неправдоподібно різко</string>
+    <string name="gps_reason_imu_standstill">GPS показує рух, хоча датчики фіксують зупинку</string>
+    <string name="gps_reason_high_signal">Сигнали супутників підозріло сильні</string>
     <string name="gps_reason_unknown">GPS не пройшов перевірку надійності</string>
     <string name="sensor_gyroscope">гіроскоп</string>
     <string name="sensor_rotation_vector">датчик орієнтації</string>

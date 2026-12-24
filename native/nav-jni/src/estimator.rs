@@ -6,9 +6,9 @@ use super::{
     Arc, AssertUnwindSafe, ERROR_INTERNAL, ERROR_INVALID_HANDLE, EstimatorTravelMode, GeoPoint,
     GpsObservation, InitialEstimate, JClass, JDoubleArray, JLongArray, JNIEnv, MotionObservation,
     NEXT_HANDLE, NavigationEstimator, NetworkObservation, OK, ObservationTrust, REJECTED,
-    TurnObservation, WalkingObservation, catch_unwind, error_code, estimators, guarded_code,
-    jdouble, jdoubleArray, jint, jlong, new_double_array, optional, ptr, routes, tick_values,
-    with_estimator,
+    TerrainObservation, TurnObservation, WalkingObservation, catch_unwind, error_code, estimators,
+    guarded_code, jdouble, jdoubleArray, jint, jlong, new_double_array, optional, ptr, routes,
+    tick_values, with_estimator,
 };
 
 #[unsafe(no_mangle)]
@@ -145,6 +145,113 @@ pub extern "system" fn Java_org_imunav_app_nativecore_NativeNavigationEstimator_
     })
 }
 
+struct TickInputs {
+    gps: Option<GpsObservation>,
+    motion: Option<MotionObservation>,
+    network: Option<NetworkObservation>,
+    turn: Option<TurnObservation>,
+    walking: Option<WalkingObservation>,
+    terrain: Option<TerrainObservation>,
+    jam_recovering: bool,
+}
+
+fn decode_tick_inputs(values: &[f64], flags: &[i64]) -> Option<TickInputs> {
+    let double_len = values.len();
+    let has_terrain_fields = double_len == 13;
+    let has_turn_fields = double_len >= 11;
+    let has_network_fields = double_len >= 10;
+    let has_motion_fields = double_len >= 7;
+    let gps = if flags[0] == 0 {
+        None
+    } else {
+        Some(GpsObservation {
+            point: GeoPoint {
+                latitude_deg: values[0],
+                longitude_deg: values[1],
+            },
+            elapsed_ms: flags[1],
+            position_accuracy_m: optional(values[2]),
+            speed_mps: optional(values[3]),
+            speed_accuracy_mps: optional(values[4]),
+            trust: match flags[2] {
+                0 => ObservationTrust::Good,
+                1 => ObservationTrust::Suspect,
+                _ => return None,
+            },
+        })
+    };
+    let motion = if has_motion_fields && flags[3] == 1 {
+        Some(MotionObservation {
+            factor: values[5],
+            cruise_speed_mps: values[6],
+            valid_until_ms: flags[4],
+            network_moving: match flags[5] {
+                0 => false,
+                1 => true,
+                _ => return None,
+            },
+        })
+    } else {
+        None
+    };
+    let network = if has_network_fields && flags[6] == 1 {
+        Some(NetworkObservation {
+            point: GeoPoint {
+                latitude_deg: values[7],
+                longitude_deg: values[8],
+            },
+            accuracy_m: values[9],
+            elapsed_ms: flags[7],
+        })
+    } else {
+        None
+    };
+    let walking = if has_motion_fields && flags[3] == 2 {
+        Some(WalkingObservation {
+            speed_mps: values[5] * values[6],
+            valid_until_ms: flags[4],
+        })
+    } else {
+        None
+    };
+    let turn = if has_turn_fields && flags[8] == 1 {
+        Some(TurnObservation {
+            start_ms: flags[9],
+            end_ms: flags[10],
+            angle_deg: values[10],
+        })
+    } else {
+        None
+    };
+    let terrain = if has_terrain_fields && flags[11] == 1 {
+        Some(TerrainObservation {
+            position_m: values[11],
+            sigma_m: values[12],
+            elapsed_ms: flags[12],
+        })
+    } else {
+        None
+    };
+    let jam_recovering = if has_terrain_fields {
+        match flags[13] {
+            0 => false,
+            1 => true,
+            _ => return None,
+        }
+    } else {
+        false
+    };
+    Some(TickInputs {
+        gps,
+        motion,
+        network,
+        turn,
+        walking,
+        terrain,
+        jam_recovering,
+    })
+}
+
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_org_imunav_app_nativecore_NativeNavigationEstimator_nativeTick(
     env: JNIEnv,
@@ -159,85 +266,31 @@ pub extern "system" fn Java_org_imunav_app_nativecore_NativeNavigationEstimator_
         let double_count = env.get_array_length(&doubles).ok()?;
         let long_count = env.get_array_length(&longs).ok()?;
         let (double_len, long_len) = match (double_count, long_count) {
+            (13, 14) => (13, 14),
             (11, 11) => (11, 11),
             (10, 8) => (10, 8),
             (7, 6) => (7, 6),
             (5, 3) => (5, 3),
             _ => return None,
         };
-        let has_turn_fields = double_len == 11;
-        let has_network_fields = double_len >= 10;
-        let has_motion_fields = double_len >= 7;
-        let mut values = [0.0; 11];
-        let mut flags = [0_i64; 11];
+        let mut values = [0.0; 13];
+        let mut flags = [0_i64; 14];
         env.get_double_array_region(&doubles, 0, &mut values[..double_len])
             .ok()?;
         env.get_long_array_region(&longs, 0, &mut flags[..long_len])
             .ok()?;
-        let gps = if flags[0] == 0 {
-            None
-        } else {
-            Some(GpsObservation {
-                point: GeoPoint {
-                    latitude_deg: values[0],
-                    longitude_deg: values[1],
-                },
-                elapsed_ms: flags[1],
-                position_accuracy_m: optional(values[2]),
-                speed_mps: optional(values[3]),
-                speed_accuracy_mps: optional(values[4]),
-                trust: match flags[2] {
-                    0 => ObservationTrust::Good,
-                    1 => ObservationTrust::Suspect,
-                    _ => return None,
-                },
-            })
-        };
-        let motion = if has_motion_fields && flags[3] == 1 {
-            Some(MotionObservation {
-                factor: values[5],
-                cruise_speed_mps: values[6],
-                valid_until_ms: flags[4],
-                network_moving: match flags[5] {
-                    0 => false,
-                    1 => true,
-                    _ => return None,
-                },
-            })
-        } else {
-            None
-        };
-        let network = if has_network_fields && flags[6] == 1 {
-            Some(NetworkObservation {
-                point: GeoPoint {
-                    latitude_deg: values[7],
-                    longitude_deg: values[8],
-                },
-                accuracy_m: values[9],
-                elapsed_ms: flags[7],
-            })
-        } else {
-            None
-        };
-        let walking = if has_motion_fields && flags[3] == 2 {
-            Some(WalkingObservation {
-                speed_mps: values[5] * values[6],
-                valid_until_ms: flags[4],
-            })
-        } else {
-            None
-        };
-        let turn = if has_turn_fields && flags[8] == 1 {
-            Some(TurnObservation {
-                start_ms: flags[9],
-                end_ms: flags[10],
-                angle_deg: values[10],
-            })
-        } else {
-            None
-        };
+        let inputs = decode_tick_inputs(&values[..double_len], &flags[..long_len])?;
         let outcome = with_estimator(handle, |estimator| {
-            estimator.tick_with_walking(now_ms, gps, motion, network, turn, walking)
+            estimator.tick_full(
+                now_ms,
+                inputs.gps,
+                inputs.motion,
+                inputs.network,
+                inputs.turn,
+                inputs.walking,
+                inputs.terrain,
+                inputs.jam_recovering,
+            )
         })
         .ok()?
         .ok()?;

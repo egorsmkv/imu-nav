@@ -13,14 +13,14 @@ from verify_routing_pack import verify  # noqa: E402
 
 def write_pack(path: Path, native: bool = False, **overrides) -> None:
     """A minimal flat archive with a valid pack.json; [overrides] replace pack.json fields."""
-    files = {"shared.routing": b"IMUGEO02", "car.routing": b"IMURT003", "car_balanced.routing": b"IMURT003", "foot.routing": b"IMURT003", "search.db": b"SQLite format 3\x00" + b"index"}
+    files = {"shared.routing": b"IMUGEO02", "car.routing": b"IMURT004", "car_balanced.routing": b"IMURT004", "foot.routing": b"IMURT004", "search.db": b"SQLite format 3\x00" + b"index"}
     if native:
-        files = {"shared.routing": b"IMUGEO02", "car.routing": b"IMURT003", "car_balanced.routing": b"IMURT003", "foot.routing": b"IMURT003", "search.tantivy/search-format": b"imu-nav-tantivy-1\n", "search.tantivy/meta.json": b'{"segments": [], "schema": []}'}
+        files = {"shared.routing": b"IMUGEO02", "car.routing": b"IMURT004", "car_balanced.routing": b"IMURT004", "foot.routing": b"IMURT004", "search.tantivy/search-format": b"imu-nav-tantivy-1\n", "search.tantivy/meta.json": b'{"segments": [], "schema": []}'}
     info = {
         "name": "Test",
         "builtAt": "2026-10-24T00:00:00Z",
         "source": "test.osm.pbf",
-        "routingFormat": "rust-ch-3",
+        "routingFormat": "rust-ch-4",
         "bounds": [44.0, 52.0, 22.0, 40.0],
         "sizeBytes": sum(len(data) for data in files.values()),
         "profiles": ["car", "car_balanced", "foot"],
@@ -55,7 +55,7 @@ class VerifyRoutingPackTests(unittest.TestCase):
                 self.assertEqual(verify(archive)["profiles"], profiles)
                 with zipfile.ZipFile(archive, "a") as pack:
                     other = "foot" if "car" in profiles else "car"
-                    pack.writestr(f"{other}.routing", b"IMURT003")
+                    pack.writestr(f"{other}.routing", b"IMURT004")
                 with self.assertRaisesRegex(ValueError, "declared profiles"):
                     verify(archive)
 

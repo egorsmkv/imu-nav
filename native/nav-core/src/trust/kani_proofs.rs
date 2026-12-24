@@ -38,6 +38,7 @@ fn first_fix_hard_reasons_cannot_be_good() {
         compass_deg: None,
         jammed: false,
         inside_service_area,
+        imu_stopped: false,
     });
     if invalid || fix.is_mock || !inside_service_area {
         assert_eq!(verdict.level, TrustLevel::Bad);
@@ -173,6 +174,7 @@ fn context(fix: LocationFix) -> TrustInput {
         compass_deg: None,
         jammed: false,
         inside_service_area: true,
+        imu_stopped: false,
     }
 }
 

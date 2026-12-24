@@ -407,7 +407,10 @@ object RouteCodec {
         val signals = r.signals.joinToString(";") { String.format(Locale.US, "%.6f:%.6f", it.lat, it.lon) }
         // Heights in whole decimeters keep long routes compact; empty = no elevation data.
         val heights = r.elevationM?.joinToString(":") { (it * 10).roundToInt().toString() }.orEmpty()
-        return listOf(String.format(Locale.US, "%.1f", r.durationS), geom, steps, limits, signals, esc(r.summary), heights).joinToString("|")
+        val base = listOf(String.format(Locale.US, "%.1f", r.durationS), geom, steps, limits, signals, esc(r.summary), heights)
+        if (r.trafficCalming.isEmpty()) return base.joinToString("|")
+        val calming = r.trafficCalming.joinToString(";") { String.format(Locale.US, "%.6f:%.6f", it.lat, it.lon) }
+        return (base + calming).joinToString("|")
     }
 
     fun decode(s: String): Route {
@@ -435,6 +438,10 @@ object RouteCodec {
         }
         val heights = p.getOrNull(6).orEmpty().takeIf { it.isNotEmpty() }?.split(':')?.map { it.recordingDouble() / 10.0 }?.toDoubleArray()
             ?.takeIf { it.size == geometry.size }
-        return Route(geometry, steps, p[0].recordingDouble(), limits, signals, unesc(p.getOrNull(5).orEmpty()), elevationM = heights)
+        val calming = p.getOrNull(7).orEmpty().split(';').filter { it.isNotEmpty() }.map {
+            val (a, b) = it.split(':')
+            GeoPoint(a.recordingDouble(), b.recordingDouble())
+        }
+        return Route(geometry, steps, p[0].recordingDouble(), limits, signals, unesc(p.getOrNull(5).orEmpty()), elevationM = heights, trafficCalming = calming)
     }
 }
