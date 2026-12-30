@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IMU Nav: офлайн-навігація, що працює при глушенні та підміні GPS</title>
+  <meta name="description" content="IMU Nav — відкритий навігатор для Android, який розпізнає хибний GPS і продовжує оцінювати ваше положення на маршруті за датчиками руху, стільниковими вишками й картою. Офлайн-маршрути, без реклами та стеження.">
+  <meta name="theme-color" content="#071322">
+  <link rel="canonical" href="https://egorsmkv.github.io/imu-nav/uk/">
+  <link rel="alternate" hreflang="en" href="https://egorsmkv.github.io/imu-nav/">
+  <link rel="alternate" hreflang="uk" href="https://egorsmkv.github.io/imu-nav/uk/">
+  <link rel="alternate" hreflang="x-default" href="https://egorsmkv.github.io/imu-nav/">
+  <link rel="icon" type="image/png" sizes="64x64" href="../assets/favicon.png">
+  <link rel="apple-touch-icon" href="../assets/icon-192.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="IMU Nav">
+  <meta property="og:locale" content="uk_UA">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content="IMU Nav: навігація, коли GPS не можна довіряти">
+  <meta property="og:description" content="Відкритий навігатор для Android, який розпізнає заглушений або підмінений GPS і веде маршрутом за датчиками руху, вишками та офлайн-картами.">
+  <meta property="og:url" content="https://egorsmkv.github.io/imu-nav/uk/">
+  <meta property="og:image" content="https://egorsmkv.github.io/imu-nav/assets/og-uk.png">
+  <meta property="og:image:secure_url" content="https://egorsmkv.github.io/imu-nav/assets/og-uk.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="IMU Nav: веде далі, коли GPS бреше. Знімок покрокової навігації.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="IMU Nav: навігація, коли GPS не можна довіряти">
+  <meta name="twitter:description" content="Відкритий навігатор для Android, який розпізнає заглушений або підмінений GPS і веде маршрутом за датчиками руху, вишками та офлайн-картами.">
+  <meta name="twitter:image" content="https://egorsmkv.github.io/imu-nav/assets/og-uk.png">
+  <meta name="twitter:image:alt" content="IMU Nav: веде далі, коли GPS бреше. Знімок покрокової навігації.">
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Перейти до вмісту</a>
+
+<header class="site-header">
+  <div class="container">
+    <a class="brand" href="./"><img src="../assets/icon-192.png" alt="" width="34" height="34">IMU Nav</a>
+    <nav class="nav" aria-label="Головне меню">
+      <a href="#how">Як це працює</a>
+      <a href="#features">Можливості</a>
+      <a href="#screenshots">Знімки екрана</a>
+      <a href="#start">Початок роботи</a>
+    </nav>
+    <div class="header-actions">
+      <div class="lang-switch" role="group" aria-label="Мова">
+        <a href="../" lang="en" hreflang="en" title="English">EN</a>
+        <span aria-current="true" lang="uk">UK</span>
+      </div>
+      <a class="icon-link" href="https://t.me/imu_nav" aria-label="Спільнота в Telegram">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.3 18.6 19.9c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.2-8.3c.4-.4-.1-.6-.6-.2L6 13.4 1.1 11.9c-1.1-.3-1.1-1.1.2-1.6L20.5 2.9c.9-.3 1.7.2 1.4 1.4Z"/></svg>
+      </a>
+      <a class="icon-link" href="https://github.com/egorsmkv/imu-nav" aria-label="Вихідний код на GitHub">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.27 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+      </a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+  <section class="hero">
+    <div class="container">
+      <div>
+        <span class="eyebrow">Відкритий код · Android 8.0+</span>
+        <h1>Веде далі, коли <em>GPS бреше.</em></h1>
+        <p class="lead">IMU Nav перевіряє кожну GPS-фіксацію, перш ніж їй довіряти. Коли GPS заглушено або підмінено, застосунок продовжує оцінювати ваше положення на запланованому маршруті за датчиками руху телефона, стільниковими вишками й картою — повністю офлайн.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://github.com/egorsmkv/imu-nav/releases/latest">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16"/></svg>
+            Завантажити APK
+          </a>
+          <a class="btn btn-ghost" href="https://github.com/egorsmkv/imu-nav">Код на GitHub</a>
+        </div>
+        <ul class="facts">
+          <li>Офлайн-маршрути й пошук</li>
+          <li>Авто та пішки</li>
+          <li>Без реклами й стеження</li>
+          <li>Ліцензія MIT</li>
+        </ul>
+      </div>
+      <div class="hero-visual">
+        <figure class="phone"><img src="../images/navigation-without-gps.webp" width="720" height="1483" alt="Покрокова навігація з оціненим положенням без GPS" fetchpriority="high"></figure>
+        <figure class="phone"><img src="../images/gps-rejected.webp" width="720" height="1483" alt="Панель позиціювання пояснює, чому GPS-фіксацію відхилено"></figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="container">
+      <div class="section-head">
+        <span class="kicker">Як це працює</span>
+        <h2>Кожну GPS-фіксацію оцінюють перед використанням</h2>
+        <p>Підмінений GPS не виглядає зламаним — він виглядає впевненим і хибним. IMU Nav порівнює кожну фіксацію з тим, що автомобіль чи пішохід фізично міг зробити, і відносить її до одного з трьох рівнів.</p>
+      </div>
+      <div class="trust">
+        <div class="trust-card good">
+          <span class="badge">ДОБРА</span>
+          <h3>Узгоджується з рухом</h3>
+          <p>Фіксація збігається зі швидкістю, напрямком і маршрутом. Її використовують для уточнення положення.</p>
+        </div>
+        <div class="trust-card suspect">
+          <span class="badge">ПІДОЗРІЛА</span>
+          <h3>Щось не сходиться</h3>
+          <p>Стрибок, дивна точність або розбіжність із датчиками. Фіксацію відкладають, доки вона не підтвердиться.</p>
+        </div>
+        <div class="trust-card bad">
+          <span class="badge">ПОГАНА</span>
+          <h3>Відхилено</h3>
+          <p>Неможливі стрибки, фіктивні та кешовані координати ігноруються — і застосунок пояснює чому.</p>
+        </div>
+      </div>
+
+      <div class="steps">
+        <div class="step">
+          <h3>Маршрут без інтернету</h3>
+          <p>Рушій маршрутизації на Rust прокладає автомобільні й пішохідні маршрути просто на телефоні зі встановленого регіонального пакета. Пошук адрес працює без мережі.</p>
+        </div>
+        <div class="step">
+          <h3>Рух за обчисленням</h3>
+          <p>Без довіреного GPS застосунок просуває вас маршрутом за акселерометром, гіроскопом, крокоміром, барометром і, за потреби, швидкістю з OBD-II.</p>
+        </div>
+        <div class="step">
+          <h3>Корекція за орієнтирами</h3>
+          <p>Повороти, помічені гіроскопом, положення вишок і профіль рельєфу повертають оцінку туди, де ви насправді є.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features" class="alt">
+    <div class="container">
+      <div class="section-head center">
+        <span class="kicker">Можливості</span>
+        <h2>Створено для ненадійних умов</h2>
+        <p>Усе важливе працює без GPS і без інтернету.</p>
+      </div>
+      <div class="features">
+        <article class="feature">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z"/><path d="m9 10 2 2 4-4"/></svg></div>
+          <h3>Класифікатор довіри GPS</h3>
+          <p>Виявляє стрибки, ознаки підміни й фіктивні координати та показує причину відхилення фіксації.</p>
+        </article>
+        <article class="feature">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"/><path d="M9 3v15M15 6v15"/></svg></div>
+          <h3>Офлайн-карти й маршрути</h3>
+          <p>Версійовані пакети маршрутів із заборонами поворотів, світлофорами та швидкостями. Завантажте, імпортуйте або зберіть власний.</p>
+        </article>
+        <article class="feature">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12v9M8 21h8"/><path d="M8.5 8.5a5 5 0 0 1 7 0M5.6 5.6a9 9 0 0 1 12.8 0"/><circle cx="12" cy="11" r="1.5"/></svg></div>
+          <h3>Позиціювання за вишками</h3>
+          <p>Вбудована база вишок дає приблизне положення без GPS. За бажання вишками можна обмінюватися через власний сервер.</p>
+        </article>
+        <article class="feature">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17h14l-1.5-6.5A2 2 0 0 0 15.6 9H8.4a2 2 0 0 0-1.9 1.5L5 17Z"/><circle cx="8" cy="17" r="2"/><circle cx="16" cy="17" r="2"/><path d="M13 3.5a2 2 0 1 1-4 0"/></svg></div>
+          <h3>Автомобіль і пішки</h3>
+          <p>Окремі моделі руху: динаміка автомобіля й швидкість з OBD-II для водіння, крокомір для ходьби.</p>
+        </article>
+        <article class="feature">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg></div>
+          <h3>Голос і вібрація</h3>
+          <p>Голосові підказки українською, англійською та російською, що враховують швидкість, і вібрація на поворотах.</p>
+        </article>
+        <article class="feature">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="13" rx="2"/><path d="M7 21h10"/><path d="M8 13l3-3 2 2 3-3"/></svg></div>
+          <h3>Android Auto й альбомний режим</h3>
+          <p>Інтерфейс для екрана автомобіля та горизонтального тримача, а також дзеркало навігації для Windows.</p>
+        </article>
+        <article class="feature">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+          <h3>Запис і відтворення поїздок</h3>
+          <p>Записуйте поїздки, відновлюйте перервані й відтворюйте їх, щоб виміряти, наскільки відхилилася оцінка.</p>
+        </article>
+        <article class="feature">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></div>
+          <h3>Передавання положення</h3>
+          <p>Надсилайте оцінку положення на інший телефон через мережу або надавайте її іншим застосункам як системний GPS.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="screenshots">
+    <div class="container">
+      <div class="section-head center">
+        <span class="kicker">Знімки екрана</span>
+        <h2>Зрозуміла карта, чесне положення</h2>
+        <p>Синє коло показує невизначеність оцінки, тож ви завжди знаєте, наскільки їй можна довіряти.</p>
+      </div>
+      <div class="gallery">
+        <figure>
+          <div class="phone"><img src="../images/home.webp" width="720" height="1483" loading="lazy" alt="Екран карти з панеллю вибору пункту призначення, положення за вишками"></div>
+          <figcaption>Оберіть пункт призначення<small>Положення за стільниковими вишками</small></figcaption>
+        </figure>
+        <figure>
+          <div class="phone"><img src="../images/route-preview.webp" width="720" height="1483" loading="lazy" alt="Попередній перегляд маршруту центром Києва з відстанню й часом"></div>
+          <figcaption>Перегляньте маршрут<small>Прокладено офлайн на телефоні</small></figcaption>
+        </figure>
+        <figure>
+          <div class="phone"><img src="../images/navigation-without-gps.webp" width="720" height="1483" loading="lazy" alt="Покрокова навігація з оціненим положенням без GPS"></div>
+          <figcaption>Навігація без GPS<small>Оцінка за датчиками й мережею</small></figcaption>
+        </figure>
+        <figure>
+          <div class="phone"><img src="../images/navigation-dark.webp" width="720" height="1483" loading="lazy" alt="Покрокова навігація в темній темі"></div>
+          <figcaption>Темна тема<small>Зручно вночі</small></figcaption>
+        </figure>
+        <figure>
+          <div class="phone"><img src="../images/gps-rejected.webp" width="720" height="1483" loading="lazy" alt="Панель позиціювання з відхиленою GPS-фіксацією через надто великий стрибок"></div>
+          <figcaption>Чому GPS відхилено<small>Кожне рішення пояснено</small></figcaption>
+        </figure>
+        <figure>
+          <div class="phone"><img src="../images/settings.webp" width="720" height="1483" loading="lazy" alt="Екран налаштувань із розділами"></div>
+          <figcaption>Налаштування<small>Пакети, сервери, голос, живлення</small></figcaption>
+        </figure>
+      </div>
+      <p class="gallery-note">Знімки зроблено в емуляторі Android з імітованими GPS і рухом; інтерфейс англійською, у застосунку доступна українська. Картографічні дані © учасники <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, тайли <a href="https://openfreemap.org">OpenFreeMap</a>.</p>
+    </div>
+  </section>
+
+  <section id="privacy" class="alt">
+    <div class="container split">
+      <div>
+        <span class="kicker">Приватність</span>
+        <h2>Ваше місцезнаходження лишається на телефоні</h2>
+        <p style="color: var(--muted)">IMU Nav зібрано з вільного програмного забезпечення, і він працює без облікового запису. Онлайн-функції необов’язкові й можуть використовувати ваші власні сервери.</p>
+        <ul class="checklist">
+          <li>Без реклами, аналітики та звітів про збої</li>
+          <li>Без Google Play Services і Firebase</li>
+          <li>Офлайн-маршрути, пошук адрес і позиціювання за вишками</li>
+          <li>Необов’язкові онлайн-маршрути (OSRM) і пошук (Photon) — можна вимкнути або розгорнути самостійно</li>
+          <li>Відкритий код під ліцензією MIT; збірка, сумісна з F-Droid</li>
+        </ul>
+      </div>
+      <figure class="phone"><img src="../images/navigation-dark.webp" width="720" height="1483" loading="lazy" alt="Навігація в темній темі"></figure>
+    </div>
+  </section>
+
+  <section id="start">
+    <div class="container">
+      <div class="section-head center">
+        <span class="kicker">Початок роботи</span>
+        <h2>Три кроки до першої поїздки</h2>
+      </div>
+      <div class="start-grid">
+        <div class="start-card">
+          <h3>1. Установіть APK</h3>
+          <p>Завантажте <code>app-fdroid-release.apk</code> з останнього випуску на GitHub і встановіть його. Потрібен Android 8.0 або новіший на телефоні з ARM.</p>
+          <a class="more" href="https://github.com/egorsmkv/imu-nav/releases/latest">Останній випуск</a>
+        </div>
+        <div class="start-card">
+          <h3>2. Додайте офлайн-дані</h3>
+          <p>Установіть вбудовані пакети або завантажте пакети карт і маршрутів для свого регіону в <b>Налаштування → Спільнота й підтримка</b>. Пакети також публікуємо в нашій <a href="https://t.me/imu_nav">групі в Telegram</a>.</p>
+          <a class="more" href="https://github.com/egorsmkv/imu-nav/blob/main/docs/routing_and_search.md">Маршрути й пошук (англ.)</a>
+        </div>
+        <div class="start-card">
+          <h3>3. Перевірте на знайомому маршруті</h3>
+          <p>Проїдьте знайомий маршрут, поки ще бачите, де ви є, а потім запишіть і відтворіть поїздки, щоб перевірити точність.</p>
+          <a class="more" href="https://github.com/egorsmkv/imu-nav/blob/main/docs/getting_started.md">Початок роботи (англ.)</a>
+        </div>
+      </div>
+      <nav class="docs-links" aria-label="Документація (англійською)">
+        <a href="https://github.com/egorsmkv/imu-nav/blob/main/docs/navigation.md">Навігація й позиціювання</a>
+        <a href="https://github.com/egorsmkv/imu-nav/blob/main/docs/cell_towers.md">Стільникові вишки</a>
+        <a href="https://github.com/egorsmkv/imu-nav/blob/main/docs/android_auto.md">Android Auto</a>
+        <a href="https://github.com/egorsmkv/imu-nav/blob/main/docs/trips.md">Поїздки й відтворення</a>
+        <a href="https://github.com/egorsmkv/imu-nav/blob/main/docs/position_sharing.md">Передавання положення</a>
+        <a href="https://github.com/egorsmkv/imu-nav/blob/main/docs/desktop.md">Дзеркало для ПК</a>
+        <a href="https://github.com/egorsmkv/imu-nav/blob/main/docs/build_and_test.md">Збирання з коду</a>
+        <a href="https://github.com/egorsmkv/imu-nav/blob/main/docs/glossary.md">Глосарій</a>
+      </nav>
+    </div>
+  </section>
+
+  <section style="padding-top: 0">
+    <div class="container">
+      <div class="notice" role="note">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></svg>
+        <div>
+          <h3>Дослідницький прототип, а не система безпеки</h3>
+          <p>IMU Nav не перевірено як заміну звичайній навігації чи уважності водія. Невизначене положення або відхилений GPS — привід самостійно звірити, де ви є. Перш ніж покладатися на будь-яку функцію, прочитайте <a href="https://github.com/egorsmkv/imu-nav/blob/main/docs/status_and_limitations.md">стан і обмеження</a> (англ.).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta-band">
+    <div class="container">
+      <h2>Спробуйте IMU Nav</h2>
+      <p>Безкоштовно й з відкритим кодом. Ставте запитання, отримуйте офлайн-пакети й діліться записами поїздок у нашій групі в Telegram.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/egorsmkv/imu-nav/releases/latest">Завантажити APK</a>
+        <a class="btn btn-ghost" href="https://t.me/imu_nav"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.3 18.6 19.9c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.2-8.3c.4-.4-.1-.6-.6-.2L6 13.4 1.1 11.9c-1.1-.3-1.1-1.1.2-1.6L20.5 2.9c.9-.3 1.7.2 1.4 1.4Z"/></svg>Приєднатися в Telegram</a>
+        <a class="btn btn-ghost" href="https://github.com/egorsmkv/imu-nav/issues">Повідомити про проблему</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div>
+      <p><b style="color:#fff">IMU Nav</b> · ліцензія MIT · © 2026 IMU Nav Open Source contributors</p>
+      <p>Картографічні дані © учасники <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.</p>
+    </div>
+    <div class="footer-links">
+      <a href="https://github.com/egorsmkv/imu-nav">GitHub</a>
+      <a href="https://t.me/imu_nav">Telegram</a>
+      <a href="https://github.com/egorsmkv/imu-nav/blob/main/docs/licences.md">Ліцензії</a>
+      <a href="https://send.monobank.ua/jar/3bvg8BTBKC">Підтримати через monobank</a>
+      <a href="../" lang="en">English</a>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

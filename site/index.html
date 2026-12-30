@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IMU Nav: offline navigation that keeps working when GPS is jammed or spoofed</title>
+  <meta name="description" content="IMU Nav is an open-source Android navigator that detects bad GPS and keeps estimating your position along the route using motion sensors, cell towers and map data. Offline routing, no ads, no tracking.">
+  <meta name="theme-color" content="#071322">
+  <link rel="canonical" href="https://egorsmkv.github.io/imu-nav/">
+  <link rel="alternate" hreflang="en" href="https://egorsmkv.github.io/imu-nav/">
+  <link rel="alternate" hreflang="uk" href="https://egorsmkv.github.io/imu-nav/uk/">
+  <link rel="alternate" hreflang="x-default" href="https://egorsmkv.github.io/imu-nav/">
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/icon-192.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="IMU Nav">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="uk_UA">
+  <meta property="og:title" content="IMU Nav: navigation when GPS can't be trusted">
+  <meta property="og:description" content="Open-source Android navigator that detects jammed or spoofed GPS and keeps following your route with motion sensors, cell towers and offline maps.">
+  <meta property="og:url" content="https://egorsmkv.github.io/imu-nav/">
+  <meta property="og:image" content="https://egorsmkv.github.io/imu-nav/assets/og-en.png">
+  <meta property="og:image:secure_url" content="https://egorsmkv.github.io/imu-nav/assets/og-en.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="IMU Nav: keeps navigating when GPS lies. Turn-by-turn navigation screenshot.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="IMU Nav: navigation when GPS can't be trusted">
+  <meta name="twitter:description" content="Open-source Android navigator that detects jammed or spoofed GPS and keeps following your route with motion sensors, cell towers and offline maps.">
+  <meta name="twitter:image" content="https://egorsmkv.github.io/imu-nav/assets/og-en.png">
+  <meta name="twitter:image:alt" content="IMU Nav: keeps navigating when GPS lies. Turn-by-turn navigation screenshot.">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="container">
+    <a class="brand" href="./"><img src="assets/icon-192.png" alt="" width="34" height="34">IMU Nav</a>
+    <nav class="nav" aria-label="Main">
+      <a href="#how">How it works</a>
+      <a href="#features">Features</a>
+      <a href="#screenshots">Screenshots</a>
+      <a href="#start">Get started</a>
+    </nav>
+    <div class="header-actions">
+      <div class="lang-switch" role="group" aria-label="Language">
+        <span aria-current="true" lang="en">EN</span>
+        <a href="uk/" lang="uk" hreflang="uk" title="Українська">UK</a>
+      </div>
+      <a class="icon-link" href="https://t.me/imu_nav" aria-label="Telegram community">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.3 18.6 19.9c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.2-8.3c.4-.4-.1-.6-.6-.2L6 13.4 1.1 11.9c-1.1-.3-1.1-1.1.2-1.6L20.5 2.9c.9-.3 1.7.2 1.4 1.4Z"/></svg>
+      </a>
+      <a class="icon-link" href="https://github.com/egorsmkv/imu-nav" aria-label="Source code on GitHub">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.27 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+      </a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+  <section class="hero">
+    <div class="container">
+      <div>
+        <span class="eyebrow">Open source · Android 8.0+</span>
+        <h1>Keeps navigating when <em>GPS lies.</em></h1>
+        <p class="lead">IMU Nav checks every GPS fix before trusting it. When GPS is jammed or spoofed, it keeps estimating where you are on the planned route using the phone's motion sensors, cell towers and map knowledge — fully offline.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://github.com/egorsmkv/imu-nav/releases/latest">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16"/></svg>
+            Download APK
+          </a>
+          <a class="btn btn-ghost" href="https://github.com/egorsmkv/imu-nav">View source on GitHub</a>
+        </div>
+        <ul class="facts">
+          <li>Offline routes &amp; search</li>
+          <li>Car &amp; walking</li>
+          <li>No ads or tracking</li>
+          <li>MIT licence</li>
+        </ul>
+      </div>
+      <div class="hero-visual">
+        <figure class="phone"><img src="images/navigation-without-gps.webp" width="720" height="1483" alt="Turn-by-turn navigation with an estimated position while GPS is unavailable" fetchpriority="high"></figure>
+        <figure class="phone"><img src="images/gps-rejected.webp" width="720" height="1483" alt="Positioning panel explaining why a GPS fix was rejected"></figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="container">
+      <div class="section-head">
+        <span class="kicker">How it works</span>
+        <h2>Every GPS fix is judged before it is used</h2>
+        <p>Spoofed GPS doesn't look broken — it looks confident and wrong. IMU Nav compares each fix with what the car or walker can physically have done and sorts it into one of three levels.</p>
+      </div>
+      <div class="trust">
+        <div class="trust-card good">
+          <span class="badge">GOOD</span>
+          <h3>Consistent with your motion</h3>
+          <p>The fix agrees with speed, heading and the route. It is used to correct the position estimate.</p>
+        </div>
+        <div class="trust-card suspect">
+          <span class="badge">SUSPECT</span>
+          <h3>Something doesn't add up</h3>
+          <p>A jump, an odd accuracy value or a mismatch with the sensors. The fix is held back until it proves itself.</p>
+        </div>
+        <div class="trust-card bad">
+          <span class="badge">BAD</span>
+          <h3>Rejected</h3>
+          <p>Impossible jumps, mock locations or cached fixes are ignored — and the app tells you why.</p>
+        </div>
+      </div>
+
+      <div class="steps">
+        <div class="step">
+          <h3>Plan a route offline</h3>
+          <p>A Rust routing engine computes car or walking routes on the phone from an installed regional pack. Address search works without a network.</p>
+        </div>
+        <div class="step">
+          <h3>Dead-reckon along it</h3>
+          <p>Without trusted GPS, the app moves your position along the route from accelerometer, gyroscope, pedometer, barometer and optional OBD-II speed.</p>
+        </div>
+        <div class="step">
+          <h3>Correct with the world</h3>
+          <p>Turns detected by the gyroscope, cell-tower positions and terrain profile snap the estimate back to where you really are.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features" class="alt">
+    <div class="container">
+      <div class="section-head center">
+        <span class="kicker">Features</span>
+        <h2>Built for unreliable conditions</h2>
+        <p>Everything that matters keeps working without GPS and without the internet.</p>
+      </div>
+      <div class="features">
+        <article class="feature">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z"/><path d="m9 10 2 2 4-4"/></svg></div>
+          <h3>GPS trust classifier</h3>
+          <p>Detects jumps, spoofing patterns and mock locations, and shows the reason a fix was rejected.</p>
+        </article>
+        <article class="feature">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"/><path d="M9 3v15M15 6v15"/></svg></div>
+          <h3>Offline maps &amp; routing</h3>
+          <p>Versioned routing packs with turn restrictions, traffic signals and speeds. Download, import or build your own.</p>
+        </article>
+        <article class="feature">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12v9M8 21h8"/><path d="M8.5 8.5a5 5 0 0 1 7 0M5.6 5.6a9 9 0 0 1 12.8 0"/><circle cx="12" cy="11" r="1.5"/></svg></div>
+          <h3>Cell-tower positioning</h3>
+          <p>A bundled tower database gives a coarse position without GPS. Optionally share towers through a self-hosted server.</p>
+        </article>
+        <article class="feature">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17h14l-1.5-6.5A2 2 0 0 0 15.6 9H8.4a2 2 0 0 0-1.9 1.5L5 17Z"/><circle cx="8" cy="17" r="2"/><circle cx="16" cy="17" r="2"/><path d="M13 3.5a2 2 0 1 1-4 0"/></svg></div>
+          <h3>Car and walking modes</h3>
+          <p>Separate motion models: vehicle dynamics and OBD-II speed for driving, the pedometer for walking.</p>
+        </article>
+        <article class="feature">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg></div>
+          <h3>Voice &amp; haptic guidance</h3>
+          <p>Spoken directions in Ukrainian, English and Russian that adapt to speed, plus vibration cues at turns.</p>
+        </article>
+        <article class="feature">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="13" rx="2"/><path d="M7 21h10"/><path d="M8 13l3-3 2 2 3-3"/></svg></div>
+          <h3>Android Auto &amp; landscape</h3>
+          <p>A driving layout for the car screen and landscape phone mounts, plus a Windows navigation mirror.</p>
+        </article>
+        <article class="feature">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+          <h3>Trip recording &amp; replay</h3>
+          <p>Record drives, recover interrupted trips and replay them to measure how far the estimate drifted.</p>
+        </article>
+        <article class="feature">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></div>
+          <h3>Position sharing</h3>
+          <p>Send the navigation estimate to another phone over the network, or expose it as system GPS for other apps.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="screenshots">
+    <div class="container">
+      <div class="section-head center">
+        <span class="kicker">Screenshots</span>
+        <h2>A clear map, an honest position</h2>
+        <p>The blue circle shows how uncertain the estimate is, so you always know how much to trust it.</p>
+      </div>
+      <div class="gallery">
+        <figure>
+          <div class="phone"><img src="images/home.webp" width="720" height="1483" loading="lazy" alt="Map screen with the destination panel, positioned from cell towers"></div>
+          <figcaption>Choose a destination<small>Positioned from cell towers</small></figcaption>
+        </figure>
+        <figure>
+          <div class="phone"><img src="images/route-preview.webp" width="720" height="1483" loading="lazy" alt="Route preview across central Kyiv with distance and time"></div>
+          <figcaption>Review the route<small>Computed offline on the phone</small></figcaption>
+        </figure>
+        <figure>
+          <div class="phone"><img src="images/navigation-without-gps.webp" width="720" height="1483" loading="lazy" alt="Turn-by-turn navigation with an estimated position and no GPS"></div>
+          <figcaption>Navigate without GPS<small>Estimated from sensors and network</small></figcaption>
+        </figure>
+        <figure>
+          <div class="phone"><img src="images/navigation-dark.webp" width="720" height="1483" loading="lazy" alt="Turn-by-turn navigation in the dark theme"></div>
+          <figcaption>Dark theme<small>Easy on the eyes at night</small></figcaption>
+        </figure>
+        <figure>
+          <div class="phone"><img src="images/gps-rejected.webp" width="720" height="1483" loading="lazy" alt="Positioning panel showing a rejected GPS fix because the location jumped too far"></div>
+          <figcaption>See why GPS was rejected<small>Every decision is explained</small></figcaption>
+        </figure>
+        <figure>
+          <div class="phone"><img src="images/settings.webp" width="720" height="1483" loading="lazy" alt="Settings screen with grouped sections"></div>
+          <figcaption>Settings<small>Packs, servers, voice, power</small></figcaption>
+        </figure>
+      </div>
+      <p class="gallery-note">Captured in the Android emulator with simulated GPS and motion input. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, tiles by <a href="https://openfreemap.org">OpenFreeMap</a>.</p>
+    </div>
+  </section>
+
+  <section id="privacy" class="alt">
+    <div class="container split">
+      <div>
+        <span class="kicker">Privacy</span>
+        <h2>Your location stays on your phone</h2>
+        <p style="color: var(--muted)">IMU Nav is built from free software and works without an account. Online features are optional and can point at servers you run yourself.</p>
+        <ul class="checklist">
+          <li>No advertising, analytics or crash reporting</li>
+          <li>No Google Play Services or Firebase</li>
+          <li>Offline routing, address search and tower positioning</li>
+          <li>Optional online routing (OSRM) and search (Photon) — can be disabled or self-hosted</li>
+          <li>Open source under the MIT licence; F-Droid-compatible build</li>
+        </ul>
+      </div>
+      <figure class="phone"><img src="images/navigation-dark.webp" width="720" height="1483" loading="lazy" alt="Navigation in the dark theme"></figure>
+    </div>
+  </section>
+
+  <section id="start">
+    <div class="container">
+      <div class="section-head center">
+        <span class="kicker">Get started</span>
+        <h2>Up and running in three steps</h2>
+      </div>
+      <div class="start-grid">
+        <div class="start-card">
+          <h3>1. Install the APK</h3>
+          <p>Download <code>app-fdroid-release.apk</code> from the latest GitHub release and install it. Android 8.0 or newer on an ARM phone.</p>
+          <a class="more" href="https://github.com/egorsmkv/imu-nav/releases/latest">Latest release</a>
+        </div>
+        <div class="start-card">
+          <h3>2. Add offline data</h3>
+          <p>Install the built-in packs, or download map and routing packs for your region from <b>Settings → Community and support</b>. Packs are also shared in our <a href="https://t.me/imu_nav">Telegram group</a>.</p>
+          <a class="more" href="https://github.com/egorsmkv/imu-nav/blob/main/docs/routing_and_search.md">Routing &amp; search guide</a>
+        </div>
+        <div class="start-card">
+          <h3>3. Test on a known route</h3>
+          <p>Drive a route you know while you can still see where you are, then record and replay trips to check accuracy.</p>
+          <a class="more" href="https://github.com/egorsmkv/imu-nav/blob/main/docs/getting_started.md">Getting started</a>
+        </div>
+      </div>
+      <nav class="docs-links" aria-label="Documentation">
+        <a href="https://github.com/egorsmkv/imu-nav/blob/main/docs/navigation.md">Navigation &amp; positioning</a>
+        <a href="https://github.com/egorsmkv/imu-nav/blob/main/docs/cell_towers.md">Cell towers</a>
+        <a href="https://github.com/egorsmkv/imu-nav/blob/main/docs/android_auto.md">Android Auto</a>
+        <a href="https://github.com/egorsmkv/imu-nav/blob/main/docs/trips.md">Trips &amp; replay</a>
+        <a href="https://github.com/egorsmkv/imu-nav/blob/main/docs/position_sharing.md">Position sharing</a>
+        <a href="https://github.com/egorsmkv/imu-nav/blob/main/docs/desktop.md">Desktop mirror</a>
+        <a href="https://github.com/egorsmkv/imu-nav/blob/main/docs/build_and_test.md">Build from source</a>
+        <a href="https://github.com/egorsmkv/imu-nav/blob/main/docs/glossary.md">Glossary</a>
+      </nav>
+    </div>
+  </section>
+
+  <section style="padding-top: 0">
+    <div class="container">
+      <div class="notice" role="note">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></svg>
+        <div>
+          <h3>A research prototype, not a safety system</h3>
+          <p>IMU Nav has not been validated as a replacement for normal navigation or driver attention. Treat an uncertain position or a rejected GPS fix as a reason to check your surroundings yourself. Read the <a href="https://github.com/egorsmkv/imu-nav/blob/main/docs/status_and_limitations.md">status and limitations</a> before relying on a feature.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta-band">
+    <div class="container">
+      <h2>Try IMU Nav</h2>
+      <p>Free and open source. Ask questions, get offline packs and share recorded trips in our Telegram group.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/egorsmkv/imu-nav/releases/latest">Download APK</a>
+        <a class="btn btn-ghost" href="https://t.me/imu_nav"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.3 18.6 19.9c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.2-8.3c.4-.4-.1-.6-.6-.2L6 13.4 1.1 11.9c-1.1-.3-1.1-1.1.2-1.6L20.5 2.9c.9-.3 1.7.2 1.4 1.4Z"/></svg>Join Telegram</a>
+        <a class="btn btn-ghost" href="https://github.com/egorsmkv/imu-nav/issues">Report an issue</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div>
+      <p><b style="color:#fff">IMU Nav</b> · MIT licence · © 2026 IMU Nav Open Source contributors</p>
+      <p>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.</p>
+    </div>
+    <div class="footer-links">
+      <a href="https://github.com/egorsmkv/imu-nav">GitHub</a>
+      <a href="https://t.me/imu_nav">Telegram</a>
+      <a href="https://github.com/egorsmkv/imu-nav/blob/main/docs/licences.md">Licences</a>
+      <a href="https://send.monobank.ua/jar/3bvg8BTBKC">Support via monobank</a>
+      <a href="uk/" lang="uk">Українською</a>
+    </div>
+  </div>
+</footer>
+</body>
+</html>
