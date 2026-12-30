@@ -7,6 +7,17 @@ on:
   release:
     types: [published]
   pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - 'site/**'
+      - '**.md'
+      - 'fastlane/**'
+      - 'AUTHORS'
+      - 'LICENSE'
+      - 'SECURITY.txt'
+      - 'scripts/build-site.sh'
+      - 'scripts/site-images.py'
+      - '.github/workflows/pages.yml'
   merge_group:
 
 # Manual builds and tags keep independent runs; only superseded validation is canceled.
