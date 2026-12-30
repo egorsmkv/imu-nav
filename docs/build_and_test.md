@@ -149,7 +149,11 @@ The [server guide](server/readme.md) explains its Rust crates, storage choices a
 The `Server Docker image` CI workflow also builds `server/Dockerfile` from the `server/` context
 and checks that the resulting binary starts.
 Automatic CI workflows use path filters so documentation and unrelated modules do not start every
-build. F-Droid release tags still build regardless of changed paths; all manual dispatches remain
+build. A pull request or `main` push that only touches documentation (`docs/`, Markdown files,
+`fastlane/`, licence files) or the project website starts no build or test workflow; keep that
+`paths-ignore` list identical in every workflow. Other changes start each workflow, and
+`tools/ci_changes.py` then skips the expensive steps of suites the diff does not affect.
+F-Droid release tags still build regardless of changed paths; all manual dispatches remain
 available.
 
 ## Project website

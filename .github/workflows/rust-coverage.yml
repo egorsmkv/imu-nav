@@ -2,9 +2,31 @@ name: Rust coverage
 
 on:
   pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - 'site/**'
+      - '**.md'
+      - 'fastlane/**'
+      - 'AUTHORS'
+      - 'LICENSE'
+      - 'SECURITY.txt'
+      - 'scripts/build-site.sh'
+      - 'scripts/site-images.py'
+      - '.github/workflows/pages.yml'
   merge_group:
   push:
     branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - 'site/**'
+      - '**.md'
+      - 'fastlane/**'
+      - 'AUTHORS'
+      - 'LICENSE'
+      - 'SECURITY.txt'
+      - 'scripts/build-site.sh'
+      - 'scripts/site-images.py'
+      - '.github/workflows/pages.yml'
   workflow_dispatch:
 
 # Manual builds and tags keep independent runs; only superseded validation is canceled.

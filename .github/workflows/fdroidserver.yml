@@ -6,6 +6,17 @@ name: F-Droid recipe build
 # and the latest entry's commit (the commit under test) replaced.
 on:
   pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - 'site/**'
+      - '**.md'
+      - 'fastlane/**'
+      - 'AUTHORS'
+      - 'LICENSE'
+      - 'SECURITY.txt'
+      - 'scripts/build-site.sh'
+      - 'scripts/site-images.py'
+      - '.github/workflows/pages.yml'
   merge_group:
   workflow_dispatch:
   push:
