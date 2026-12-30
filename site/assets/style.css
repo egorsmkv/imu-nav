@@ -329,3 +329,35 @@ section { padding-block: clamp(64px, 9vw, 112px); }
   .split .phone { max-width: 220px; }
   .notice { flex-direction: column; gap: 10px; padding: 22px; }
 }
+
+/* ---------- Telegram packs callout ---------- */
+
+.hero-tg { margin: -8px 0 22px; }
+.hero-tg a {
+  display: inline-flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font-weight: 600; font-size: 0.95rem;
+  background: rgb(255 255 255 / 7%); border: 1px solid rgb(255 255 255 / 16%); border-radius: 12px; padding: 10px 14px;
+}
+.hero-tg a:hover { border-color: var(--cyan); }
+.hero-tg svg { width: 20px; height: 20px; flex: none; color: var(--cyan); }
+
+.tg-callout {
+  display: grid; grid-template-columns: auto 1fr auto; gap: 24px; align-items: center;
+  margin-bottom: 28px; padding: 28px 32px; border-radius: var(--radius);
+  background: linear-gradient(135deg, rgb(30 190 242 / 14%), rgb(30 190 242 / 4%)), var(--surface);
+  border: 1px solid rgb(30 190 242 / 45%); box-shadow: var(--shadow);
+}
+.tg-icon { width: 60px; height: 60px; border-radius: 50%; background: var(--cyan); color: var(--navy); display: grid; place-items: center; }
+.tg-icon svg { width: 30px; height: 30px; margin-left: -3px; }
+.tg-text h3 { font-size: 1.3rem; margin-bottom: 6px; }
+.tg-text p { color: var(--muted); margin-bottom: 12px; }
+.tg-tags { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0; }
+.tg-tags li { font-size: 0.82rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: rgb(30 190 242 / 14%); color: var(--cyan-strong); }
+@media (prefers-color-scheme: dark) { .tg-tags li { color: var(--cyan); } }
+.tg-callout .btn { white-space: nowrap; }
+
+@media (max-width: 860px) {
+  .tg-callout { grid-template-columns: 1fr; gap: 16px; padding: 24px; }
+  .tg-icon { width: 48px; height: 48px; }
+  .tg-icon svg { width: 24px; height: 24px; }
+  .tg-callout .btn { width: 100%; }
+}

@@ -17,7 +17,9 @@ The [offline routing pack CI workflow](docs/routing_and_search.md#build-an-offli
 builds an importable archive for offline routes and address search. The separate
 [offline map pack CI workflow](docs/routing_and_search.md#build-an-offline-display-map-in-ci)
 produces the streets shown on screen.
-The app also links to map and routing ZIP archives from **Settings → Community links**.
+Ready-made offline map and navigation archives for cars and pedestrians are shared in our
+[Telegram group](https://t.me/imu_nav); import them in **Settings → Maps and routes**.
+The app also links to them from **Settings → Community and support**.
 
 ## Screenshots
 
