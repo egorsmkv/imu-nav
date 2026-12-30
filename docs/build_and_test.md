@@ -152,6 +152,15 @@ Automatic CI workflows use path filters so documentation and unrelated modules d
 build. F-Droid release tags still build regardless of changed paths; all manual dispatches remain
 available.
 
+## Project website
+
+The English and Ukrainian landing pages live in `site/` (plain HTML and CSS, no build tools).
+`scripts/build-site.sh` copies them with the screenshots from `docs/images/` into `build/site`;
+preview with `python3 -m http.server --directory build/site`. The `Project site` workflow deploys
+to GitHub Pages when `site/` or `docs/images/` changes on `main` (set **Settings → Pages → Source**
+to **GitHub Actions** once). Regenerate the icons and social preview images with
+`python3 scripts/site-images.py` (needs Pillow and the DejaVu fonts). Edit both language pages together.
+
 For release rules, see [F-Droid](fdroid.md). For measurements, see [Kotlin coverage](kotlin_coverage.md), [Rust coverage](rust_coverage.md) and [native verification](native_verification.md).
 For a performance trace from an installed app, see [Android performance capture](profiling_android.md).
 
