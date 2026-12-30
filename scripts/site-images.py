@@ -35,6 +35,13 @@ def og(lang,title,sub):
     y+=14
     for line in sub:
         d.text((70,y),line,font=font(False,25),fill=(190,205,222)); y+=36
+    # Telegram pill: paper-plane glyph and the group handle
+    f=font(True,26); label='t.me/imu_nav'
+    tw=d.textlength(label,font=f); px,py=70,H-112; ph=52
+    d.rounded_rectangle([px,py,px+ph+tw+28,py+ph],radius=ph//2,fill=(30,190,242,255))
+    cx,cy=px+30,py+ph//2
+    d.polygon([(cx-13,cy-1),(cx+13,cy-11),(cx+7,cy+12),(cx+1,cy+4)],fill=(7,19,34,255))
+    d.text((px+ph+6,cy),label,font=f,fill=(7,19,34),anchor='lm')
     shot=Image.open(R+'docs/images/navigation-without-gps.webp').convert('RGBA')
     w=300; h=int(w*shot.height/shot.width); shot=shot.resize((w,h),Image.LANCZOS)
     m=Image.new('L',(w,h),0); ImageDraw.Draw(m).rounded_rectangle([0,0,w-1,h-1],radius=26,fill=255)
